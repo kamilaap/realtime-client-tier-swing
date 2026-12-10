@@ -1,4 +1,4 @@
-# GOORBOOK — Sports Venue Booking System
+# BOOGOR — Sports Venue Booking System
 
 **Tugas Besar Pemrograman Berorientasi Objek (PBO)**
 
@@ -20,15 +20,15 @@
 
 ## Deskripsi Proyek
 
-**GOORBOOK** merupakan aplikasi pemesanan lapangan olahraga berbasis desktop yang dikembangkan menggunakan konsep *Object-Oriented Programming* (OOP) dengan pendekatan **3-Tier Architecture Pattern**.
+**BOOGOR** merupakan aplikasi pemesanan lapangan olahraga berbasis desktop yang dikembangkan menggunakan konsep *Object-Oriented Programming* (OOP) dengan pendekatan **3-Tier Architecture Pattern**.
 
 Aplikasi ini dirancang untuk membantu proses pengelolaan data lapangan, pemesanan jadwal, dan transaksi secara terstruktur melalui pemisahan Client-Tier, Application-Tier, dan Data-Tier.
 
-Selain itu, GOORBOOK dilengkapi dengan **Realtime WebSocket Server** untuk mendukung komunikasi dan pembaruan informasi secara real-time antara server dan client.
+Selain itu, BOOGOR dilengkapi dengan **Realtime WebSocket Server** untuk mendukung komunikasi dan pembaruan informasi secara real-time antara server dan client.
 
 ## Arsitektur Sistem
 
-GOORBOOK menerapkan 3-Tier Architecture Pattern yang terdiri dari tiga lapisan utama serta satu komponen pendukung komunikasi real-time.
+BOOGOR menerapkan 3-Tier Architecture Pattern yang terdiri dari tiga lapisan utama serta satu komponen pendukung komunikasi real-time.
 
 ### 1. Client-Tier (Java Swing)
 
@@ -87,13 +87,13 @@ Berbeda dengan REST API yang menggunakan pola *request-response*, WebSocket memu
 - Realtime Notification
 - Client Communication
 
-**Penerapan pada GOORBOOK:**
+**Penerapan pada BOOGOR:**
 - Notifikasi ketika terdapat pemesanan lapangan baru.
 - Pembaruan status pembayaran setelah diverifikasi admin.
 - Pembaruan status maintenance lapangan.
 - Informasi perubahan status pemesanan.
 
-WebSocket Server terintegrasi dengan Application-Tier dan Client-Tier untuk mendukung penyampaian informasi secara langsung. Komponen ini bukan merupakan tier keempat, melainkan server pendukung dalam arsitektur sistem GOORBOOK.
+WebSocket Server terintegrasi dengan Application-Tier dan Client-Tier untuk mendukung penyampaian informasi secara langsung. Komponen ini bukan merupakan tier keempat, melainkan server pendukung dalam arsitektur sistem BOOGOR.
 
 ---
 
