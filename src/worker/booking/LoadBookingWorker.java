@@ -1,41 +1,55 @@
-package worker.mahasiswa;
+package worker.booking;
 
-import java.util.List;
+import controller.BookingController;
+import model.Booking;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
+import java.util.List;
+import java.util.function.Consumer;
 
-import api.MahasiswaApiClient;
-import model.Mahasiswa;
-import view.MahasiswaFrame;
+public class LoadBookingWorker extends SwingWorker<List<Booking>, Void> {
 
-public class LoadMahasiswaWorker extends SwingWorker<List<Mahasiswa>, Void> {
-    private final MahasiswaFrame frame;
-    private final MahasiswaApiClient mahasiswaApiClient;
+    private final BookingController controller;
+    private final Consumer<List<Booking>> onSuccess;
+    private final Consumer<String> onError;
 
-    public LoadMahasiswaWorker(MahasiswaFrame frame, MahasiswaApiClient mahasiswaApiClient) {
-        this.frame = frame;
-        this.mahasiswaApiClient = mahasiswaApiClient;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Loading mahasiswa data...");
+    public LoadBookingWorker(
+            BookingController controller,
+            Consumer<List<Booking>> onSuccess,
+            Consumer<String> onError
+    ) {
+        this.controller = controller;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
-    protected List<Mahasiswa> doInBackground() throws Exception {
-        return mahasiswaApiClient.findAll();
+    protected List<Booking> doInBackground() throws Exception {
+        return controller.getAllBooking();
     }
 
     @Override
-    protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
-        try {
-            List<Mahasiswa> result = get();
-            frame.getProgressBar().setString(result.size() + " records loaded");
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Failed to load data");
-            JOptionPane.showMessageDialog(frame,
-                    "Error loading data: \n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+protected void done() {
+    try {
+        List<Booking> bookings = get();
+        onSuccess.accept(bookings);
+
+    } catch (Exception e) {
+        Throwable cause = e;
+
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
         }
+
+        cause.printStackTrace();
+
+        String message = cause.getMessage();
+
+        onError.accept(
+                message != null
+                ? message
+                : cause.toString()
+        );
     }
+}
 }

@@ -4,97 +4,173 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.HashMap;
-import java.util.List;
+import java.time.Duration;
+import java.io.IOException;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
-import model.Mahasiswa;
+public class BoogorApiClient {
 
-public class MahasiswaApiClient {
-    private static final String BASE_URL = "http://127.0.0.1:8000/mahasiswa";
-    private final HttpClient client = HttpClient.newHttpClient();
-    private final Gson gson = new Gson();
+    private static final String BASE_URL = "http://127.0.0.1:8000/api";
 
-    public List<Mahasiswa> findAll() throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL))
-                .GET()
+    private final HttpClient client;
+    private final Gson gson;
+
+    public BoogorApiClient() {
+        this.client = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(10))
                 .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        ApiResponse<List<Mahasiswa>> apiResp = gson.fromJson(response.body(),
-                new TypeToken<ApiResponse<List<Mahasiswa>>>() {
-                }.getType());
-        if (!apiResp.success)
-            throw new Exception(apiResp.message);
-        return apiResp.data;
+
+        this.gson = new Gson();
     }
 
-    public void create(Mahasiswa m) throws Exception {
-        String json = gson.toJson(m);
+    // GET: Mengambil data
+    public String get(String endpoint) throws Exception {
+
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL))
+                .uri(URI.create(BASE_URL + endpoint))
+                .timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+
+        return sendRequest(request);
+    }
+
+    // POST: Menambahkan data
+    public String post(String endpoint, Object data)
+            throws Exception {
+
+        String json = gson.toJson(data);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + endpoint))
+                .timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/json")
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new RuntimeException("HTTP " + response.statusCode() + ": " + extractErrorMessage(response.body()));
-        }
-        System.out.println("Raw response:\n" + response.body());
-        ApiResponse<?> apiResp = gson.fromJson(response.body(), ApiResponse.class);
-        if (!apiResp.success)
-            throw new Exception(apiResp.message);
+
+        return sendRequest(request);
     }
 
-    public void update(Mahasiswa m) throws Exception {
-        var requestBody = new HashMap<String, Object>();
-        requestBody.put("nim", m.getNim());
-        requestBody.put("nama", m.getNama());
-        requestBody.put("jurusan", m.getJurusan() != null ? m.getJurusan() : null);
-        String json = gson.toJson(requestBody);
+    // PUT: Mengubah data
+    public String put(String endpoint, Object data)
+            throws Exception {
+
+        String json = gson.toJson(data);
+
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/" + m.getId()))
+                .uri(URI.create(BASE_URL + endpoint))
+                .timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/json")
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString(json))
                 .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        System.out.println("Raw response:\n" + response.body());
-        handleResponse(response);
+
+        return sendRequest(request);
     }
 
-    public void delete(int id) throws Exception {
+    // DELETE: Menghapus data
+    public String delete(String endpoint) throws Exception {
+
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/" + id))
+                .uri(URI.create(BASE_URL + endpoint))
+                .timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/json")
                 .DELETE()
                 .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        System.out.println("Raw response:\n" + response.body());
-        handleResponse(response);
+
+        return sendRequest(request);
     }
 
-    private static class ApiResponse<T> {
-        boolean success;
-        T data;
-        String message;
-    }
+    // Mengirim request dan memeriksa response
+    private String sendRequest(HttpRequest request)
+            throws Exception {
 
-    private void handleResponse(HttpResponse<String> response) throws Exception{
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new RuntimeException("HTTP " + response.statusCode() + ": " + extractErrorMessage(response.body()));
-        }
-        ApiResponse<?> apiResp = gson.fromJson(response.body(), ApiResponse.class);
-        if (!apiResp.success)
-            throw new Exception(apiResp.message);
-    }
-
-    private String extractErrorMessage(String body) {
         try {
-            ApiResponse<?> resp = gson.fromJson(body, ApiResponse.class);
-            return resp.message != null ? resp.message : "Unknown server error";
-        } catch (Exception e) {
-            return "Server returned invalid response: " + body;
+            HttpResponse<String> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            int statusCode = response.statusCode();
+            String body = response.body();
+
+            // Memeriksa HTTP status
+            if (statusCode < 200 || statusCode >= 300) {
+                throw new IOException(
+                        "HTTP " + statusCode + ": "
+                        + extractErrorMessage(body)
+                );
+            }
+
+            // Memeriksa format JSON
+            JsonObject json;
+
+            try {
+                json = JsonParser.parseString(body)
+                        .getAsJsonObject();
+
+            } catch (Exception e) {
+                throw new IOException(
+                        "Respons API bukan JSON yang valid: " + body,
+                        e
+                );
+            }
+
+            // Memeriksa status API
+            if (json.has("success")
+                    && !json.get("success").isJsonNull()
+                    && !json.get("success").getAsBoolean()) {
+
+                throw new IOException(
+                        json.has("message")
+                        ? json.get("message").getAsString()
+                        : "Request API gagal"
+                );
+            }
+
+            return body;
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new IOException(
+                    "Request API terinterupsi",
+                    e
+            );
+
+        } catch (IOException e) {
+            System.err.println(
+                    "API Request Error: " + request.uri()
+            );
+
+            e.printStackTrace();
+            throw e;
         }
+    }
+
+    // Mengambil pesan error dari JSON
+    private String extractErrorMessage(String body) {
+
+        try {
+            JsonObject json = JsonParser.parseString(body)
+                    .getAsJsonObject();
+
+            if (json.has("message")
+                    && !json.get("message").isJsonNull()) {
+
+                return json.get("message").getAsString();
+            }
+
+        } catch (Exception e) {
+            // Respons bukan JSON, gunakan body asli.
+        }
+
+        return body;
     }
 }

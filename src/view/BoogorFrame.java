@@ -1,108 +1,356 @@
 package view;
 
-import java.awt.Dimension;
-import java.awt.Font;
+import api.BoogorApiClient;
+import api.WebSocketClientHandler;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import controller.BookingController;
+import repository.BookingApiRepository;
+import repository.BookingRepository;
 
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.UIManager;
+import javax.swing.*;
+import java.awt.*;
+import java.net.URI;
 
-import net.miginfocom.swing.MigLayout;
-import view.tablemodel.MahasiswaTableModel;
+public class BoogorFrame extends JFrame {
 
-public class MahasiswaFrame extends JFrame {
+    private JPanel contentPanel;
+    private CardLayout cardLayout;
 
-    private final JTextField searchField = new JTextField(30);
-    private final JButton addButton = new JButton("Add New");
-    private final JButton refreshButton = new JButton("Refresh");
-    private final JButton deleteButton = new JButton("Delete");
-    private final JLabel totalRecordsLabel = new JLabel("0 Records");
+    private final Color DARK_GREEN =
+            new Color(25, 65, 48);
 
-    private final JTable mahasiswaTable = new JTable();
-    private final MahasiswaTableModel mahasiswaTableModel = new MahasiswaTableModel();
-    private final JProgressBar progressBar = new JProgressBar();
+    private final Color LIGHT_GREEN =
+            new Color(44, 112, 78);
 
-    public MahasiswaFrame() {
-        initializeUI();        
+    private BookingController bookingController;
+    private BookingPanel bookingPanel;
+
+    private WebSocketClientHandler webSocketClient;
+
+    public BoogorFrame() {
+        initComponents();
+        connectWebSocket();
+
+        addWindowListener(
+                new java.awt.event.WindowAdapter() {
+                    @Override
+                    public void windowClosing(
+                            java.awt.event.WindowEvent e
+                    ) {
+                        if (webSocketClient != null) {
+                            webSocketClient.disconnectManually();
+                        }
+                    }
+                }
+        );
     }
 
-    private void initializeUI(){
-        setTitle("EduCore - Management Mahasiswa");
+    private void initComponents() {
+
+        setTitle("BOOGOR - Booking Gor");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLayout(new MigLayout("fill, insets 20", "[grow]", "[]10[]10[grow]10[]10[]"));
-
-        mahasiswaTable.setModel(mahasiswaTableModel);
-        progressBar.setStringPainted(true);
-
-        add(new JLabel("List Mahasiswa"), "wrap, span 2");
-        add(createSearchPanel(), "growx, w 80%");
-        add(createButtonPanel(), "wrap, right, w 20%");
-        add(new JScrollPane(mahasiswaTable), "grow, wrap, span 2");
-        add(progressBar, "growx, h 20!, wrap, span 2");
-        add(totalRecordsLabel, "right, span 2");
-
-        pack();
-        setMinimumSize(new Dimension(1000, 600));
+        setSize(1200, 750);
+        setMinimumSize(new Dimension(950, 600));
         setLocationRelativeTo(null);
+
+        setLayout(new BorderLayout());
+
+        // API dan Repository
+        BoogorApiClient api = new BoogorApiClient();
+
+        BookingRepository repository =
+                new BookingApiRepository(api);
+
+        bookingController =
+                new BookingController(repository);
+
+        // Sidebar
+        add(createSidebar(), BorderLayout.WEST);
+
+        // CardLayout
+        cardLayout = new CardLayout();
+        contentPanel = new JPanel(cardLayout);
+
+        // Dashboard
+        DashboardPanel dashboardPanel =
+                new DashboardPanel(bookingController);
+
+        contentPanel.add(
+                dashboardPanel,
+                "dashboard"
+        );
+
+        // Booking
+        bookingPanel =
+                new BookingPanel(bookingController);
+
+        contentPanel.add(
+                bookingPanel,
+                "booking"
+        );
+
+        add(contentPanel, BorderLayout.CENTER);
+
+        cardLayout.show(contentPanel, "dashboard");
     }
 
-    private JPanel createSearchPanel() {
-        JPanel panel = new JPanel(new MigLayout(""));
-        panel.add(new JLabel("Search:"));
-        panel.add(searchField, "growx");
-        return panel;
+    // ==========================================
+    // WEBSOCKET CONNECTION
+    // ==========================================
+
+    private void connectWebSocket() {
+
+        try {
+            URI serverUri =
+                    new URI("ws://127.0.0.1:3000");
+
+            webSocketClient =
+                    new WebSocketClientHandler(
+                            serverUri,
+                            message -> SwingUtilities.invokeLater(
+                                    () -> handleWebSocketMessage(message)
+                            )
+                    );
+
+            webSocketClient.connect();
+
+            System.out.println(
+                    "Connecting to BOOGOR WebSocket..."
+            );
+
+        } catch (Exception e) {
+
+            System.err.println(
+                    "Gagal menginisialisasi WebSocket: "
+                    + e.getMessage()
+            );
+        }
     }
 
-    private JPanel createButtonPanel() {
-        JPanel panel = new JPanel(new MigLayout("right"));
-        
-        addButton.setBackground(UIManager.getColor("Button.default.background"));
-        addButton.setForeground(UIManager.getColor("Button.default.foreground"));
-        addButton.setFont(addButton.getFont().deriveFont(Font.BOLD));
-        
-        panel.add(deleteButton);
-        panel.add(refreshButton);
-        panel.add(addButton);
-        
-        return panel;
+    // ==========================================
+    // HANDLE WEBSOCKET MESSAGE
+    // ==========================================
+
+    private void handleWebSocketMessage(String message) {
+
+        try {
+            JsonObject json =
+                    JsonParser.parseString(message)
+                            .getAsJsonObject();
+
+            if (!json.has("event")) {
+                return;
+            }
+
+            String event =
+                    json.get("event").getAsString();
+
+            System.out.println(
+                    "Event diterima Java: " + event
+            );
+
+            switch (event) {
+
+                case "connection.success":
+                    System.out.println(
+                            "Java berhasil terhubung ke WebSocket BOOGOR."
+                    );
+                    break;
+
+                case "booking.created":
+                    refreshBookingAndNotify(
+                            "Booking Baru",
+                            "Ada booking baru yang ditambahkan."
+                    );
+                    break;
+
+                case "booking.updated":
+                    refreshBookingAndNotify(
+                            "Booking Diperbarui",
+                            "Data booking berhasil diperbarui."
+                    );
+                    break;
+
+                case "booking.status_updated":
+                    refreshBookingAndNotify(
+                            "Status Booking Berubah",
+                            "Status booking telah diperbarui."
+                    );
+                    break;
+
+                case "booking.cancelled":
+                    refreshBookingAndNotify(
+                            "Booking Dibatalkan",
+                            "Ada booking yang dibatalkan."
+                    );
+                    break;
+
+                default:
+                    System.out.println(
+                            "Event belum ditangani: " + event
+                    );
+                    break;
+            }
+
+        } catch (Exception e) {
+
+            System.err.println(
+                    "Gagal membaca pesan WebSocket: "
+                    + e.getMessage()
+            );
+
+            System.err.println(
+                    "Pesan: " + message
+            );
+        }
     }
 
-    public JTextField getSearchField() {
-        return searchField;
+    // ==========================================
+    // REFRESH DAN NOTIFIKASI
+    // ==========================================
+
+    private void refreshBookingAndNotify(
+            String title,
+            String message
+    ) {
+
+        // Ambil data terbaru dari API
+        bookingPanel.refreshBookings();
+
+        // Tampilkan notifikasi
+        JOptionPane.showMessageDialog(
+                this,
+                message,
+                title,
+                JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
-    public JButton getAddButton() {
-        return addButton;
+    // ==========================================
+    // SIDEBAR
+    // ==========================================
+
+    private JPanel createSidebar() {
+
+        JPanel sidebar = new JPanel();
+
+        sidebar.setPreferredSize(
+                new Dimension(220, 0)
+        );
+
+        sidebar.setBackground(DARK_GREEN);
+
+        sidebar.setLayout(
+                new BoxLayout(
+                        sidebar,
+                        BoxLayout.Y_AXIS
+                )
+        );
+
+        sidebar.setBorder(
+                BorderFactory.createEmptyBorder(
+                        25, 15, 20, 15
+                )
+        );
+
+        JLabel logo = new JLabel("BOOGOR");
+
+        logo.setFont(
+                new Font("SansSerif", Font.BOLD, 25)
+        );
+
+        logo.setForeground(Color.WHITE);
+        logo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel subtitle =
+                new JLabel("Booking Gor System");
+
+        subtitle.setForeground(
+                new Color(200, 220, 205)
+        );
+
+        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        sidebar.add(logo);
+        sidebar.add(Box.createVerticalStrut(5));
+        sidebar.add(subtitle);
+        sidebar.add(Box.createVerticalStrut(40));
+
+        addMenuButton(
+                sidebar,
+                "Dashboard",
+                "dashboard"
+        );
+
+        addMenuButton(
+                sidebar,
+                "Booking",
+                "booking"
+        );
+
+        return sidebar;
     }
 
-    public JButton getRefreshButton() {
-        return refreshButton;
-    }
+    private void addMenuButton(
+            JPanel sidebar,
+            String text,
+            String page
+    ) {
 
-    public JButton getDeleteButton() {
-        return deleteButton;
-    }
+        JButton button = new JButton(text);
 
-    public JTable getMahasiswaTable() {
-        return mahasiswaTable;
-    }
+        button.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 45)
+        );
 
-    public MahasiswaTableModel getMahasiswaTableModel() {
-        return mahasiswaTableModel;
-    }
+        button.setAlignmentX(
+                Component.LEFT_ALIGNMENT
+        );
 
-    public JProgressBar getProgressBar() {
-        return progressBar;
-    }
+        button.setHorizontalAlignment(
+                SwingConstants.LEFT
+        );
 
-    public JLabel getTotalRecordsLabel() {
-        return totalRecordsLabel;
-    }
+        button.setForeground(Color.WHITE);
+        button.setBackground(DARK_GREEN);
 
+        button.setBorder(
+                BorderFactory.createEmptyBorder(
+                        10, 15, 10, 10
+                )
+        );
+
+        button.setFocusPainted(false);
+
+        button.setFont(
+                new Font("SansSerif", Font.PLAIN, 14)
+        );
+
+        button.addActionListener(e ->
+                cardLayout.show(contentPanel, page)
+        );
+
+        button.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+
+                    @Override
+                    public void mouseEntered(
+                            java.awt.event.MouseEvent e
+                    ) {
+                        button.setBackground(LIGHT_GREEN);
+                    }
+
+                    @Override
+                    public void mouseExited(
+                            java.awt.event.MouseEvent e
+                    ) {
+                        button.setBackground(DARK_GREEN);
+                    }
+                }
+        );
+
+        sidebar.add(button);
+        sidebar.add(Box.createVerticalStrut(8));
+    }
 }
