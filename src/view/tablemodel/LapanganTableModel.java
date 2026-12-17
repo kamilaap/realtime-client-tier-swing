@@ -5,24 +5,26 @@ import java.util.List;
 
 import javax.swing.table.AbstractTableModel;
 
-import model.Mahasiswa;
+import model.Lapangan;
 
-public class MahasiswaTableModel extends AbstractTableModel {
-    private List<Mahasiswa> mahasiswaList = new ArrayList<>();
-    private final String[] columnNames = { "ID", "NIM", "Nama", "Jurusan" };
+public class LapanganTableModel extends AbstractTableModel {
+    private List<Lapangan> lapanganList = new ArrayList<>();
+    private final String[] columnNames = {
+            "ID", "Jenis Olahraga", "Nama Lapangan", "Harga/Jam", "Lokasi", "Status", "Deskripsi"
+    };
 
-    public void setMahasiswaList(List<Mahasiswa> mahasiswaList) {
-        this.mahasiswaList = mahasiswaList;
+    public void setLapanganList(List<Lapangan> lapanganList) {
+        this.lapanganList = lapanganList;
         fireTableDataChanged();
     }
 
-    public Mahasiswa getMahasiswaAt(int rowIndex) {
-        return mahasiswaList.get(rowIndex);
+    public Lapangan getLapanganAt(int rowIndex) {
+        return lapanganList.get(rowIndex);
     }
 
     @Override
     public int getRowCount() {
-        return mahasiswaList.size();
+        return lapanganList.size();
     }
 
     @Override
@@ -37,12 +39,17 @@ public class MahasiswaTableModel extends AbstractTableModel {
 
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
-        Mahasiswa mahasiswa = mahasiswaList.get(rowIndex);
+        Lapangan lapangan = lapanganList.get(rowIndex);
         return switch (columnIndex) {
-            case 0 -> mahasiswa.getId();
-            case 1 -> mahasiswa.getNim();
-            case 2 -> mahasiswa.getNama();
-            case 3 -> mahasiswa.getJurusan();
+            case 0 -> lapangan.getId();
+            case 1 -> lapangan.getNamaJenis() != null
+                    ? lapangan.getNamaJenis()
+                    : lapangan.getIdJenis();
+            case 2 -> lapangan.getNamaLapangan();
+            case 3 -> lapangan.getHargaPerJam();
+            case 4 -> lapangan.getLokasi();
+            case 5 -> lapangan.getStatus();
+            case 6 -> lapangan.getDeskripsi();
             default -> null;
         };
     }

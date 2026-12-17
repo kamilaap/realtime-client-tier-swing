@@ -1,12 +1,15 @@
 package model;
 
-public class Mahasiswa {
+public class User {
     private int id;
-    private String nim;
+    private int idRole;
     private String nama;
-    private String jurusan;
+    private String email;
+    private String noHp;
+    private String password;
+    private String createdAt;
 
-    public Mahasiswa() {
+    public User() {
     }
 
     public int getId() {
@@ -17,12 +20,12 @@ public class Mahasiswa {
         this.id = id;
     }
 
-    public String getNim() {
-        return nim;
+    public int getIdRole() {
+        return idRole;
     }
 
-    public void setNim(String nim) {
-        this.nim = nim;
+    public void setIdRole(int idRole) {
+        this.idRole = idRole;
     }
 
     public String getNama() {
@@ -33,11 +36,35 @@ public class Mahasiswa {
         this.nama = nama;
     }
 
-    public String getJurusan() {
-        return jurusan;
+    public String getEmail() {
+        return email;
     }
 
-    public void setJurusan(String jurusan) {
-        this.jurusan = jurusan;
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getNoHp() {
+        return noHp;
+    }
+
+    public void setNoHp(String noHp) {
+        this.noHp = noHp;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(String createdAt) {
+        this.createdAt = createdAt;
     }
 }
