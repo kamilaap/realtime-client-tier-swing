@@ -1,100 +1,127 @@
 package api;
 
+import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.HashMap;
-import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Map;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import model.Mahasiswa;
-
-public class MahasiswaApiClient {
-    private static final String BASE_URL = "http://127.0.0.1:8000/mahasiswa";
-    private final HttpClient client = HttpClient.newHttpClient();
+public class BoogorApiClient {
+    private final String baseUrl;
+    private final HttpClient httpClient;
     private final Gson gson = new Gson();
 
-    public List<Mahasiswa> findAll() throws Exception {
+    public static class ApiEnvelope {
+        public boolean success;
+        public String message;
+        public Object data;
+    }
+
+    public BoogorApiClient(String baseUrl) {
+        this.baseUrl = baseUrl.endsWith("/")
+                ? baseUrl.substring(0, baseUrl.length() - 1)
+                : baseUrl;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
+    }
+
+    public String getDashboardRaw(String tanggal, int limit) throws IOException, InterruptedException {
+        StringBuilder url = new StringBuilder(baseUrl + "/api/dashboard");
+        boolean hasParam = false;
+
+        if (tanggal != null && !tanggal.isBlank()) {
+            url.append("?tanggal=")
+               .append(URLEncoder.encode(tanggal.trim(), StandardCharsets.UTF_8));
+            hasParam = true;
+        }
+
+        if (limit > 0) {
+            url.append(hasParam ? "&" : "?")
+               .append("limit=")
+               .append(limit);
+        }
+
+        return sendGetAndValidate(url.toString(), "Gagal memuat data dashboard.");
+    }
+
+    public String getLaporanRaw(String startDate, String endDate) throws IOException, InterruptedException {
+        StringBuilder url = new StringBuilder(baseUrl + "/api/laporan");
+        boolean hasParam = false;
+
+        if (startDate != null && !startDate.isBlank()) {
+            url.append("?start_date=")
+               .append(URLEncoder.encode(startDate.trim(), StandardCharsets.UTF_8));
+            hasParam = true;
+        }
+
+        if (endDate != null && !endDate.isBlank()) {
+            url.append(hasParam ? "&" : "?")
+               .append("end_date=")
+               .append(URLEncoder.encode(endDate.trim(), StandardCharsets.UTF_8));
+        }
+
+        return sendGetAndValidate(url.toString(), "Gagal memuat data laporan.");
+    }
+
+    private String sendGetAndValidate(String fullUrl, String fallbackError) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL))
+                .uri(URI.create(fullUrl))
+                .timeout(Duration.ofSeconds(15))
+                .header("Accept", "application/json")
                 .GET()
                 .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        ApiResponse<List<Mahasiswa>> apiResp = gson.fromJson(response.body(),
-                new TypeToken<ApiResponse<List<Mahasiswa>>>() {
-                }.getType());
-        if (!apiResp.success)
-            throw new Exception(apiResp.message);
-        return apiResp.data;
-    }
 
-    public void create(Mahasiswa m) throws Exception {
-        String json = gson.toJson(m);
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json))
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new RuntimeException("HTTP " + response.statusCode() + ": " + extractErrorMessage(response.body()));
-        }
-        System.out.println("Raw response:\n" + response.body());
-        ApiResponse<?> apiResp = gson.fromJson(response.body(), ApiResponse.class);
-        if (!apiResp.success)
-            throw new Exception(apiResp.message);
-    }
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        String body = response.body();
 
-    public void update(Mahasiswa m) throws Exception {
-        var requestBody = new HashMap<String, Object>();
-        requestBody.put("nim", m.getNim());
-        requestBody.put("nama", m.getNama());
-        requestBody.put("jurusan", m.getJurusan() != null ? m.getJurusan() : null);
-        String json = gson.toJson(requestBody);
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/" + m.getId()))
-                .header("Content-Type", "application/json")
-                .PUT(HttpRequest.BodyPublishers.ofString(json))
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        System.out.println("Raw response:\n" + response.body());
-        handleResponse(response);
-    }
-
-    public void delete(int id) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/" + id))
-                .DELETE()
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        System.out.println("Raw response:\n" + response.body());
-        handleResponse(response);
-    }
-
-    private static class ApiResponse<T> {
-        boolean success;
-        T data;
-        String message;
-    }
-
-    private void handleResponse(HttpResponse<String> response) throws Exception{
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new RuntimeException("HTTP " + response.statusCode() + ": " + extractErrorMessage(response.body()));
-        }
-        ApiResponse<?> apiResp = gson.fromJson(response.body(), ApiResponse.class);
-        if (!apiResp.success)
-            throw new Exception(apiResp.message);
-    }
-
-    private String extractErrorMessage(String body) {
+        Type envelopeType = new TypeToken<ApiEnvelope>() {}.getType();
+        ApiEnvelope envelope = null;
         try {
-            ApiResponse<?> resp = gson.fromJson(body, ApiResponse.class);
-            return resp.message != null ? resp.message : "Unknown server error";
-        } catch (Exception e) {
-            return "Server returned invalid response: " + body;
+            envelope = gson.fromJson(body, envelopeType);
+        } catch (Exception ignored) {
+            // Jika body bukan JSON valid, tangani di pengecekan status/kosong di bawah
         }
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            String msg = (envelope != null && envelope.message != null && !envelope.message.isBlank())
+                    ? envelope.message
+                    : "HTTP " + response.statusCode() + ": " + body;
+            throw new IOException(msg);
+        }
+
+        if (envelope == null || !envelope.success) {
+            String msg = (envelope != null && envelope.message != null && !envelope.message.isBlank())
+                    ? envelope.message
+                    : fallbackError;
+            throw new IOException(msg);
+        }
+
+        return body;
+    }
+
+    public Map<String, Object> parseJsonToMap(String rawJson) {
+        if (rawJson == null || rawJson.isBlank()) {
+            return Map.of();
+        }
+        Map<?, ?> rawMap = gson.fromJson(rawJson, Map.class);
+        if (rawMap == null) {
+            return Map.of();
+        }
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : rawMap.entrySet()) {
+            if (entry.getKey() != null) {
+                result.put(entry.getKey().toString(), entry.getValue());
+            }
+        }
+        return result;
     }
 }
