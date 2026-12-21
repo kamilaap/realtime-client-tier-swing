@@ -1,56 +1,52 @@
 package worker.booking;
 
-import controller.BookingController;
+import api.BoogorApiClient;
+import model.Booking;
 
 import javax.swing.SwingWorker;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-public class UpdateBookingWorker extends SwingWorker<Boolean, Void> {
-
-    private final BookingController controller;
-    private final int idBooking;
+/** Mengubah status booking. Status Dibatalkan memakai endpoint cancel beserta alasan. */
+public class UpdateBookingWorker extends SwingWorker<Booking, Void> {
+    private final BoogorApiClient api;
+    private final int id;
     private final int idStatus;
-
-    private final Consumer<Boolean> onSuccess;
+    private final String alasan;
+    private final Consumer<Booking> onSuccess;
     private final Consumer<String> onError;
 
-    public UpdateBookingWorker(
-            BookingController controller,
-            int idBooking,
-            int idStatus,
-            Consumer<Boolean> onSuccess,
-            Consumer<String> onError
-    ) {
-        this.controller = controller;
-        this.idBooking = idBooking;
+    public UpdateBookingWorker(BoogorApiClient api, int id, int idStatus, String alasan,
+                               Consumer<Booking> onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.id = id;
         this.idStatus = idStatus;
+        this.alasan = alasan;
         this.onSuccess = onSuccess;
         this.onError = onError;
     }
 
     @Override
-    protected Boolean doInBackground() throws Exception {
-        return controller.updateBookingStatus(idBooking, idStatus);
+    protected Booking doInBackground() throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (idStatus == Booking.DIBATALKAN) {
+            body.put("alasan_pembatalan", alasan);
+            return Booking.fromMap(api.putJson("/bookings/" + id + "/cancel", body).map());
+        }
+        body.put("id_status", idStatus);
+        return Booking.fromMap(api.putJson("/bookings/" + id + "/status", body).map());
     }
 
     @Override
     protected void done() {
         try {
-            Boolean result = get();
-            onSuccess.accept(result);
-
-        } catch (Exception e) {
-            Throwable cause = e.getCause();
-
-            String message = cause != null
-                    ? cause.getMessage()
-                    : e.getMessage();
-
-            onError.accept(
-                    message != null
-                    ? message
-                    : "Gagal mengubah status booking"
-            );
+            onSuccess.accept(get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            onError.accept(BoogorApiClient.errorMessage(e));
         }
     }
 }

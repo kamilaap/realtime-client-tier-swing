@@ -1,86 +1,188 @@
-
 package controller;
 
+import api.BoogorApiClient;
 import model.Booking;
-import repository.BookingRepository;
+import model.Pelanggan;
+import view.BookingPanel;
+import worker.booking.CheckAvailabilityWorker;
+import worker.booking.DeleteBookingWorker;
+import worker.booking.LoadBookingWorker;
+// import worker.booking.LoadLapanganWorker;
+import worker.booking.SaveBookingWorker;
+import worker.booking.UpdateBookingDataWorker;
+import worker.booking.UpdateBookingWorker;
+import worker.pelanggan.LoadPelangganWorker;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 public class BookingController {
+    private static final int PAGE_SIZE = 20;
 
-    private final BookingRepository bookingRepository;
+    private final BookingPanel view;
+    private final BoogorApiClient api;
+    private final Map<String, String> filter = new LinkedHashMap<>();
+    private int offset;
+    private boolean hasMore;
+    private int pending;
 
-    public BookingController(BookingRepository bookingRepository) {
-        this.bookingRepository = bookingRepository;
+    public BookingController(BookingPanel view, BoogorApiClient api) {
+        this.view = view;
+        this.api = api;
     }
 
-    // Mengambil seluruh data booking
-    public List<Booking> getAllBooking() throws Exception {
-        return bookingRepository.findAll();
+    public void initialize() {
+        begin();
+        // new LoadLapanganWorker(api, ok(view::showLapangan), fail()).execute();
+        searchPelanggan("");
+        reload();
     }
 
-    // Mengambil detail booking
-    public Booking getBookingById(int id) throws Exception {
-        if (id <= 0) {
-            throw new IllegalArgumentException(
-                    "ID booking tidak valid"
-            );
-        }
-
-        return bookingRepository.findById(id);
+    public void reload() {
+        begin();
+        new LoadBookingWorker(api, filter, PAGE_SIZE, offset, ok(r -> {
+            List<Booking> items = new ArrayList<>();
+            for (Map<String, Object> m : r.list()) {
+                items.add(Booking.fromMap(m));
+            }
+            hasMore = r.hasMore();
+            view.showBookings(items, hasMore, offset);
+        }), fail()).execute();
     }
 
-    // Menyimpan booking baru
-    public Booking saveBooking(Booking booking) throws Exception {
-        if (booking == null) {
-            throw new IllegalArgumentException(
-                    "Data booking tidak boleh kosong"
-            );
+    public void search(String q, String tanggal, String idStatus) {
+        if (tanggal != null && !tanggal.isBlank()) {
+            try {
+                LocalDate.parse(tanggal.trim());
+            } catch (DateTimeParseException e) {
+                view.showError("Format tanggal filter harus yyyy-MM-dd");
+                return;
+            }
         }
-
-        return bookingRepository.save(booking);
+        filter.clear();
+        filter.put("q", q);
+        filter.put("tanggal_main", tanggal);
+        filter.put("id_status", idStatus);
+        offset = 0;
+        reload();
     }
 
-    // Mengubah seluruh data booking
-    public boolean updateBooking(Booking booking) throws Exception {
-        if (booking == null) {
-            throw new IllegalArgumentException(
-                    "Data booking tidak boleh kosong"
-            );
+    public void next() {
+        if (hasMore) {
+            offset += PAGE_SIZE;
+            reload();
         }
-
-        if (booking.getId() <= 0) {
-            throw new IllegalArgumentException(
-                    "ID booking tidak valid"
-            );
-        }
-
-        if (booking.getIdPelanggan() <= 0
-                || booking.getIdLapangan() <= 0
-                || booking.getIdAdmin() <= 0
-                || booking.getDurasi() <= 0
-                || booking.getHargaPerJam() == null
-                || booking.getHargaPerJam().signum() <= 0) {
-            throw new IllegalArgumentException(
-                    "Data booking belum valid"
-            );
-        }
-
-        return bookingRepository.update(booking);
     }
 
-    // Mengubah status booking
-    public boolean updateBookingStatus(
-            int id,
-            int idStatus
-    ) throws Exception {
-
-        if (id <= 0 || idStatus <= 0) {
-            throw new IllegalArgumentException(
-                    "ID booking atau status tidak valid"
-            );
+    public void previous() {
+        if (offset > 0) {
+            offset = Math.max(0, offset - PAGE_SIZE);
+            reload();
         }
+    }
 
-        return bookingRepository.updateStatus(id, idStatus);
+    public void searchPelanggan(String q) {
+        begin();
+        Map<String, String> f = new LinkedHashMap<>();
+        f.put("q", q == null ? "" : q);
+        new LoadPelangganWorker(api, f, 20, 0, ok(r -> {
+            List<Pelanggan> items = new ArrayList<>();
+            for (Map<String, Object> m : r.list()) {
+                items.add(Pelanggan.fromMap(m));
+            }
+            view.showPelanggan(items);
+        }), fail()).execute();
+    }
+
+    public void checkAvailability(Booking b, Integer editingId) {
+        String err = b.validateJadwal();
+        if (err != null) {
+            view.showError(err);
+            return;
+        }
+        begin();
+        new CheckAvailabilityWorker(api, b, editingId == null ? 0 : editingId,
+                ok(view::showAvailability), fail()).execute();
+    }
+
+    public void save(Booking b, Integer editingId) {
+        String err = b.validate();
+        if (err != null) {
+            view.showError(err);
+            return;
+        }
+        begin();
+        Consumer<Booking> done = ok(saved -> {
+            view.showInfo((editingId == null ? "Booking dibuat: " : "Booking diperbarui: ") + saved.getKodeBooking());
+            view.closeDialog();
+            reload();
+        });
+        if (editingId == null) {
+            new SaveBookingWorker(api, b, done, fail()).execute();
+        } else {
+            new UpdateBookingDataWorker(api, editingId, b, done, fail()).execute();
+        }
+    }
+
+    public void changeStatus(int id, int idStatus) {
+        begin();
+        new UpdateBookingWorker(api, id, idStatus, null, ok(b -> {
+            view.showInfo("Status booking " + b.getKodeBooking() + " menjadi " + b.getNamaStatus());
+            reload();
+        }), fail()).execute();
+    }
+
+    public void cancel(int id, String alasan) {
+        if (alasan == null || alasan.isBlank()) {
+            view.showError("Alasan pembatalan wajib diisi");
+            return;
+        }
+        begin();
+        new UpdateBookingWorker(api, id, Booking.DIBATALKAN, alasan.trim(), ok(b -> {
+            view.showInfo("Booking " + b.getKodeBooking() + " dibatalkan");
+            reload();
+        }), fail()).execute();
+    }
+
+    public void delete(int id) {
+        begin();
+        new DeleteBookingWorker(api, id, ok(done -> {
+            view.showInfo("Booking berhasil dihapus");
+            reload();
+        }), fail()).execute();
+    }
+
+    // ---------- indikator sibuk ----------
+
+    private void begin() {
+        pending++;
+        view.setBusy(true);
+    }
+
+    private void end() {
+        pending--;
+        if (pending <= 0) {
+            pending = 0;
+            view.setBusy(false);
+        }
+    }
+
+    private <T> Consumer<T> ok(Consumer<T> next) {
+        return result -> {
+            end();
+            next.accept(result);
+        };
+    }
+
+    private Consumer<String> fail() {
+        return message -> {
+            end();
+            view.showError(message);
+        };
     }
 }

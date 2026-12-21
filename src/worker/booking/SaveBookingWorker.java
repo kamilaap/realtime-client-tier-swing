@@ -1,26 +1,23 @@
 package worker.booking;
 
-import controller.BookingController;
+import api.BoogorApiClient;
 import model.Booking;
 
 import javax.swing.SwingWorker;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
+/** Membuat booking baru: POST /bookings. */
 public class SaveBookingWorker extends SwingWorker<Booking, Void> {
-
-    private final BookingController controller;
+    private final BoogorApiClient api;
     private final Booking booking;
-
     private final Consumer<Booking> onSuccess;
     private final Consumer<String> onError;
 
-    public SaveBookingWorker(
-            BookingController controller,
-            Booking booking,
-            Consumer<Booking> onSuccess,
-            Consumer<String> onError
-    ) {
-        this.controller = controller;
+    public SaveBookingWorker(BoogorApiClient api, Booking booking, Consumer<Booking> onSuccess,
+                             Consumer<String> onError) {
+        this.api = api;
         this.booking = booking;
         this.onSuccess = onSuccess;
         this.onError = onError;
@@ -28,27 +25,19 @@ public class SaveBookingWorker extends SwingWorker<Booking, Void> {
 
     @Override
     protected Booking doInBackground() throws Exception {
-        return controller.saveBooking(booking);
+        Map<String, Object> body = booking.toRequest();
+        body.put("id_admin", BoogorApiClient.getAdminId());
+        return Booking.fromMap(api.postJson("/bookings", body).map());
     }
 
     @Override
     protected void done() {
         try {
-            Booking result = get();
-            onSuccess.accept(result);
-
-        } catch (Exception e) {
-            Throwable cause = e.getCause();
-
-            String message = cause != null
-                    ? cause.getMessage()
-                    : e.getMessage();
-
-            onError.accept(
-                    message != null
-                    ? message
-                    : "Gagal menyimpan booking"
-            );
+            onSuccess.accept(get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            onError.accept(BoogorApiClient.errorMessage(e));
         }
     }
 }

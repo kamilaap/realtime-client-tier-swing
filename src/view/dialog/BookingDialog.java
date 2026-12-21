@@ -1,371 +1,227 @@
 package view.dialog;
 
+import api.BoogorApiClient;
 import model.Booking;
+import model.Pelanggan;
 
-import javax.swing.*;
-import java.awt.*;
-import java.math.BigDecimal;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Window;
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
+/** Dialog tambah / ubah booking. */
 public class BookingDialog extends JDialog {
 
-    private final JTextField txtIdPelanggan = new JTextField();
-    private final JTextField txtIdLapangan = new JTextField();
-    private final JTextField txtIdAdmin = new JTextField();
-    private final JTextField txtTanggal = new JTextField();
-    private final JTextField txtJamMulai = new JTextField();
-    private final JTextField txtDurasi = new JTextField();
-    private final JTextField txtHarga = new JTextField();
-
-    private final JTextArea txtCatatan = new JTextArea(3, 20);
-
-    private final Booking existingBooking;
-    private Booking booking;
-
-    private final boolean editMode;
-
-    // Mode tambah
-    public BookingDialog(Window parent) {
-        this(parent, null);
-    }
-
-    // Mode tambah atau edit
-    public BookingDialog(Window parent, Booking existingBooking) {
-
-        super(
-                parent,
-                existingBooking == null
-                        ? "Tambah Booking"
-                        : "Edit Booking",
-                ModalityType.APPLICATION_MODAL
-        );
-
-        this.existingBooking = existingBooking;
-        this.editMode = existingBooking != null;
-
-        initComponents();
-
-        if (editMode) {
-            fillForm(existingBooking);
-        }
-
-        setSize(450, 570);
-        setLocationRelativeTo(parent);
-        setResizable(false);
-    }
-
-    private void initComponents() {
-
-        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-
-        mainPanel.setBorder(
-                BorderFactory.createEmptyBorder(20, 20, 20, 20)
-        );
-
-        JLabel title = new JLabel(
-                editMode
-                        ? "Edit Data Booking"
-                        : "Tambah Booking Baru"
-        );
-
-        title.setFont(new Font("SansSerif", Font.BOLD, 20));
-
-        JPanel formPanel = new JPanel(
-                new GridLayout(0, 2, 10, 12)
-        );
-
-        addField(formPanel, "ID Pelanggan", txtIdPelanggan);
-        addField(formPanel, "ID Lapangan", txtIdLapangan);
-        addField(formPanel, "ID Admin", txtIdAdmin);
-        addField(formPanel, "Tanggal (YYYY-MM-DD)", txtTanggal);
-        addField(formPanel, "Jam Mulai (HH:mm)", txtJamMulai);
-        addField(formPanel, "Durasi (jam)", txtDurasi);
-        addField(formPanel, "Harga per Jam", txtHarga);
-
-        // Harga mengikuti harga lapangan.
-        txtHarga.setEditable(false);
-
-        txtHarga.setToolTipText(
-                "Harga per jam mengikuti harga lapangan."
-        );
-
-        JPanel notePanel = new JPanel(
-                new BorderLayout(5, 5)
-        );
-
-        notePanel.add(
-                new JLabel("Catatan"),
-                BorderLayout.NORTH
-        );
-
-        txtCatatan.setLineWrap(true);
-        txtCatatan.setWrapStyleWord(true);
-
-        notePanel.add(
-                new JScrollPane(txtCatatan),
-                BorderLayout.CENTER
-        );
-
-        JButton btnSimpan = new JButton(
-                editMode
-                        ? "Simpan Perubahan"
-                        : "Simpan"
-        );
-
-        JButton btnBatal = new JButton("Batal");
-
-        btnSimpan.addActionListener(e -> saveBooking());
-        btnBatal.addActionListener(e -> dispose());
-
-        JPanel buttonPanel = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT)
-        );
-
-        buttonPanel.add(btnBatal);
-        buttonPanel.add(btnSimpan);
-
-        JPanel centerPanel = new JPanel(
-                new BorderLayout(10, 15)
-        );
-
-        centerPanel.add(formPanel, BorderLayout.NORTH);
-        centerPanel.add(notePanel, BorderLayout.CENTER);
-
-        mainPanel.add(title, BorderLayout.NORTH);
-        mainPanel.add(centerPanel, BorderLayout.CENTER);
-        mainPanel.add(buttonPanel, BorderLayout.SOUTH);
-
-        setContentPane(mainPanel);
-    }
-
-    private void addField(
-            JPanel panel,
-            String label,
-            JTextField field
-    ) {
-
-        panel.add(new JLabel(label));
-        panel.add(field);
-    }
-
-    // Mengisi form dengan data booking lama.
-    private void fillForm(Booking data) {
-
-        txtIdPelanggan.setText(
-                String.valueOf(data.getIdPelanggan())
-        );
-
-        txtIdLapangan.setText(
-                String.valueOf(data.getIdLapangan())
-        );
-
-        txtIdAdmin.setText(
-                String.valueOf(data.getIdAdmin())
-        );
-
-        txtTanggal.setText(
-                data.getTanggalMain() == null
-                        ? ""
-                        : data.getTanggalMain()
-        );
-
-        String jam = data.getJamMulai();
-
-        if (jam != null && jam.length() >= 5) {
-            txtJamMulai.setText(jam.substring(0, 5));
-        }
-
-        txtDurasi.setText(
-                String.valueOf(data.getDurasi())
-        );
-
-        if (data.getHargaPerJam() != null) {
-
-            txtHarga.setText(
-                    data.getHargaPerJam().toPlainString()
-            );
-        }
-
-        txtCatatan.setText(
-                data.getCatatan() == null
-                        ? ""
-                        : data.getCatatan()
-        );
-    }
-
-    // Membuat salinan agar data asli tidak berubah
-    // ketika pengguna membatalkan dialog.
-    private Booking copyBooking(Booking source) {
-
-        Booking copy = new Booking();
-
-        copy.setId(source.getId());
-        copy.setKodeBooking(source.getKodeBooking());
-
-        copy.setIdPelanggan(source.getIdPelanggan());
-        copy.setIdLapangan(source.getIdLapangan());
-        copy.setIdAdmin(source.getIdAdmin());
-        copy.setIdStatus(source.getIdStatus());
-
-        copy.setTanggalMain(source.getTanggalMain());
-        copy.setJamMulai(source.getJamMulai());
-        copy.setJamSelesai(source.getJamSelesai());
-
-        copy.setDurasi(source.getDurasi());
-
-        copy.setHargaPerJam(source.getHargaPerJam());
-        copy.setTotalHarga(source.getTotalHarga());
-
-        copy.setCatatan(source.getCatatan());
-
-        copy.setNamaPelanggan(source.getNamaPelanggan());
-        copy.setNamaLapangan(source.getNamaLapangan());
-        copy.setNamaStatus(source.getNamaStatus());
-
-        return copy;
-    }
-
-    private void saveBooking() {
-
-        try {
-
-            int idPelanggan = Integer.parseInt(
-                    txtIdPelanggan.getText().trim()
-            );
-
-            int idLapangan = Integer.parseInt(
-                    txtIdLapangan.getText().trim()
-            );
-
-            int idAdmin = Integer.parseInt(
-                    txtIdAdmin.getText().trim()
-            );
-
-            LocalDate tanggal = LocalDate.parse(
-                    txtTanggal.getText().trim(),
-                    DateTimeFormatter.ISO_LOCAL_DATE
-            );
-
-            LocalTime jam = LocalTime.parse(
-                    txtJamMulai.getText().trim(),
-                    DateTimeFormatter.ofPattern("HH:mm")
-            );
-
-            int durasi = Integer.parseInt(
-                    txtDurasi.getText().trim()
-            );
-
-            // Harga pada mode edit mengikuti data lama.
-            // Harga pada mode tambah diambil dari input.
-            BigDecimal harga;
-
-            if (editMode) {
-
-                harga = existingBooking.getHargaPerJam();
-
-            } else {
-
-                harga = new BigDecimal(
-                        txtHarga.getText().trim()
-                );
-            }
-
-            // Validasi input.
-            if (idPelanggan <= 0
-                    || idLapangan <= 0
-                    || idAdmin <= 0
-                    || durasi <= 0) {
-
-                throw new IllegalArgumentException(
-                        "ID dan durasi harus bernilai positif."
-                );
-            }
-
-            if (harga == null
-                    || harga.compareTo(BigDecimal.ZERO) <= 0) {
-
-                throw new IllegalArgumentException(
-                        "Harga booking tidak valid."
-                );
-            }
-
-            // Validasi jam operasional.
-            if (jam.isBefore(LocalTime.of(8, 0))
-                    || jam.plusHours(durasi)
-                    .isAfter(LocalTime.of(22, 0))) {
-
-                throw new IllegalArgumentException(
-                        "Jam booking harus berada dalam "
-                                + "operasional 08:00–22:00."
-                );
-            }
-
-            // Validasi tanggal.
-            if (tanggal.isBefore(LocalDate.now())) {
-
-                throw new IllegalArgumentException(
-                        "Tanggal booking tidak boleh di masa lalu."
-                );
-            }
-
-            // Gunakan salinan objek saat edit.
-            booking = editMode
-                    ? copyBooking(existingBooking)
-                    : new Booking();
-
-            // Mengisi data terbaru.
-            booking.setIdPelanggan(idPelanggan);
-            booking.setIdLapangan(idLapangan);
-            booking.setIdAdmin(idAdmin);
-
-            booking.setTanggalMain(
-                    tanggal.toString()
-            );
-
-            booking.setJamMulai(
-                    jam.format(
-                            DateTimeFormatter.ofPattern("HH:mm:ss")
-                    )
-            );
-
-            booking.setDurasi(durasi);
-            booking.setHargaPerJam(harga);
-
-            booking.setCatatan(
-                    txtCatatan.getText().trim()
-            );
-
-            // Dialog ditutup setelah validasi berhasil.
-            dispose();
-
-        } catch (NumberFormatException e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "ID dan durasi harus diisi dengan angka.",
-                    "Input Tidak Valid",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-        } catch (Exception e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage() != null
-                            ? e.getMessage()
-                            : "Periksa kembali data booking.",
-                    "Input Tidak Valid",
-                    JOptionPane.WARNING_MESSAGE
-            );
+    /** Item pilihan lapangan pada combo box. */
+    public record LapanganItem(int id, String nama, double harga) {
+        @Override
+        public String toString() {
+            return nama + " (" + BoogorApiClient.rupiah(harga) + "/jam)";
         }
     }
 
-    public Booking showDialog() {
+    private final JTextField pelangganSearch = new JTextField(10);
+    private final JButton btnSearch = new JButton("Cari");
+    private final JComboBox<Pelanggan> pelangganBox = new JComboBox<>();
+    private final JComboBox<LapanganItem> lapanganBox = new JComboBox<>();
+    private final JTextField tanggalField = new JTextField(10);
+    private final JTextField jamField = new JTextField(6);
+    private final JSpinner durasiSpinner = new JSpinner(new SpinnerNumberModel(1, 1, 8, 1));
+    private final JTextArea catatanArea = new JTextArea(3, 22);
+    private final JLabel estimasiLabel = new JLabel(" ");
+    private final JLabel availLabel = new JLabel(" ");
+    private final JButton btnCheck = new JButton("Cek jadwal");
+    private final JButton btnSave = new JButton("Simpan");
+    private final Booking existing;
+    private Consumer<Booking> onSave = b -> { };
+    private Consumer<Booking> onCheck = b -> { };
+    private Consumer<String> onSearchPelanggan = q -> { };
 
-        setVisible(true);
+    public BookingDialog(Window owner, Booking existing, List<Map<String, Object>> lapangan,
+                         List<Pelanggan> pelanggan) {
+        super(owner, existing == null ? "Booking baru" : "Ubah booking " + existing.getKodeBooking(),
+                ModalityType.APPLICATION_MODAL);
+        this.existing = existing;
 
-        return booking;
+        catatanArea.setLineWrap(true);
+        catatanArea.setWrapStyleWord(true);
+
+        JPanel cari = new JPanel(new BorderLayout(6, 0));
+        cari.add(pelangganSearch, BorderLayout.CENTER);
+        cari.add(btnSearch, BorderLayout.EAST);
+
+        JPanel jadwal = new JPanel(new GridLayout(1, 2, 8, 0));
+        jadwal.add(jamField);
+        jadwal.add(durasiSpinner);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        addRow(form, 0, "Cari pelanggan (nama / no HP)", cari);
+        addRow(form, 1, "Pelanggan", pelangganBox);
+        addRow(form, 2, "Lapangan", lapanganBox);
+        addRow(form, 3, "Tanggal main (yyyy-MM-dd)", tanggalField);
+        addRow(form, 4, "Jam mulai (HH:mm) dan durasi (jam)", jadwal);
+        addRow(form, 5, "Catatan", new JScrollPane(catatanArea));
+        addRow(form, 6, "Estimasi", estimasiLabel);
+        addRow(form, 7, "Ketersediaan", availLabel);
+
+        JButton btnCancel = new JButton("Batal");
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
+        buttons.add(btnCancel);
+        buttons.add(btnCheck);
+        buttons.add(btnSave);
+
+        add(form, BorderLayout.CENTER);
+        add(buttons, BorderLayout.SOUTH);
+
+        setLapangan(lapangan);
+        if (existing == null) {
+            setPelanggan(pelanggan);
+            tanggalField.setText(LocalDate.now().plusDays(1).toString());
+            jamField.setText("10:00");
+        } else {
+            Pelanggan stub = new Pelanggan();
+            stub.setId(existing.getIdPelanggan());
+            stub.setNama(existing.getNamaPelanggan());
+            pelangganBox.setModel(new DefaultComboBoxModel<>(new Pelanggan[]{stub}));
+            pelangganBox.setEnabled(false);
+            pelangganSearch.setEnabled(false);
+            btnSearch.setEnabled(false);
+            selectLapangan(existing.getIdLapangan());
+            tanggalField.setText(existing.getTanggalMain());
+            jamField.setText(BoogorApiClient.jam(existing.getJamMulai()));
+            durasiSpinner.setValue(Math.max(1, Math.min(8, existing.getDurasi())));
+            catatanArea.setText(existing.getCatatan());
+        }
+        updateEstimate();
+
+        pelangganSearch.addActionListener(e -> onSearchPelanggan.accept(pelangganSearch.getText()));
+        btnSearch.addActionListener(e -> onSearchPelanggan.accept(pelangganSearch.getText()));
+        btnCheck.addActionListener(e -> onCheck.accept(readBooking()));
+        btnSave.addActionListener(e -> onSave.accept(readBooking()));
+        btnCancel.addActionListener(e -> dispose());
+        lapanganBox.addActionListener(e -> updateEstimate());
+        durasiSpinner.addChangeListener(e -> updateEstimate());
+
+        pack();
+        setMinimumSize(new Dimension(460, getHeight()));
+        setLocationRelativeTo(owner);
+    }
+
+    public void setOnSave(Consumer<Booking> c) { this.onSave = c; }
+    public void setOnCheck(Consumer<Booking> c) { this.onCheck = c; }
+    public void setOnSearchPelanggan(Consumer<String> c) { this.onSearchPelanggan = c; }
+
+    public void setSubmitting(boolean submitting) {
+        btnSave.setEnabled(!submitting);
+        btnCheck.setEnabled(!submitting);
+    }
+
+    public void setPelanggan(List<Pelanggan> options) {
+        if (existing == null) {
+            pelangganBox.setModel(new DefaultComboBoxModel<>(options.toArray(new Pelanggan[0])));
+        }
+    }
+
+    public void setLapangan(List<Map<String, Object>> rows) {
+        Object selected = lapanganBox.getSelectedItem();
+        LapanganItem[] items = new LapanganItem[rows.size()];
+        for (int i = 0; i < items.length; i++) {
+            Map<String, Object> m = rows.get(i);
+            items[i] = new LapanganItem(BoogorApiClient.integer(m.get("id")),
+                    BoogorApiClient.text(m.get("nama_lapangan")), BoogorApiClient.decimal(m.get("harga_per_jam")));
+        }
+        lapanganBox.setModel(new DefaultComboBoxModel<>(items));
+        if (selected instanceof LapanganItem s) {
+            selectLapangan(s.id());
+        } else if (existing != null) {
+            selectLapangan(existing.getIdLapangan());
+        }
+        updateEstimate();
+    }
+
+    /** Hasil cek jadwal dari server: tersedia, jam_selesai, harga_per_jam, total_harga. */
+    public void showAvailability(Map<String, Object> a) {
+        if (BoogorApiClient.flag(a.get("tersedia"))) {
+            availLabel.setForeground(new Color(0x0F7A62));
+            availLabel.setText("Slot tersedia, selesai " + BoogorApiClient.jam(BoogorApiClient.text(a.get("jam_selesai"))));
+        } else {
+            availLabel.setForeground(new Color(0xC0392B));
+            availLabel.setText("Jadwal sudah dipesan");
+        }
+        estimasiLabel.setText(durasi() + " jam x " + BoogorApiClient.rupiah(BoogorApiClient.decimal(a.get("harga_per_jam")))
+                + " = " + BoogorApiClient.rupiah(BoogorApiClient.decimal(a.get("total_harga"))));
+    }
+
+    private int durasi() {
+        return (Integer) durasiSpinner.getValue();
+    }
+
+    private void selectLapangan(int id) {
+        for (int i = 0; i < lapanganBox.getItemCount(); i++) {
+            if (lapanganBox.getItemAt(i).id() == id) {
+                lapanganBox.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+
+    private void updateEstimate() {
+        LapanganItem l = (LapanganItem) lapanganBox.getSelectedItem();
+        estimasiLabel.setText(l == null ? " "
+                : durasi() + " jam x " + BoogorApiClient.rupiah(l.harga()) + " = "
+                + BoogorApiClient.rupiah(l.harga() * durasi()));
+    }
+
+    private Booking readBooking() {
+        Booking b = new Booking();
+        Pelanggan p = (Pelanggan) pelangganBox.getSelectedItem();
+        b.setIdPelanggan(p == null || p.getId() == null ? 0 : p.getId());
+        LapanganItem l = (LapanganItem) lapanganBox.getSelectedItem();
+        b.setIdLapangan(l == null ? 0 : l.id());
+        b.setTanggalMain(tanggalField.getText());
+        b.setJamMulai(jamField.getText());
+        b.setDurasi(durasi());
+        b.setCatatan(catatanArea.getText());
+        return b;
+    }
+
+    private static void addRow(JPanel p, int row, String label, JComponent c) {
+        GridBagConstraints g = new GridBagConstraints();
+        g.gridx = 0;
+        g.gridy = row * 2;
+        g.anchor = GridBagConstraints.WEST;
+        g.insets = new Insets(row == 0 ? 0 : 10, 0, 3, 0);
+        JLabel l = new JLabel(label);
+        l.setForeground(new Color(0x6B7C75));
+        p.add(l, g);
+        GridBagConstraints g2 = new GridBagConstraints();
+        g2.gridx = 0;
+        g2.gridy = row * 2 + 1;
+        g2.weightx = 1;
+        g2.fill = GridBagConstraints.HORIZONTAL;
+        p.add(c, g2);
     }
 }
