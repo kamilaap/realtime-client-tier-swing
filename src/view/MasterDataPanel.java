@@ -9,7 +9,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
-import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -47,7 +46,6 @@ public class MasterDataPanel extends JPanel {
 	private static final Color TEAL_COLOR = new Color(0, 133, 111);
 	private static final Color BORDER_COLOR = new Color(224, 232, 229);
 	private static final Color GREEN_TINT = new Color(231, 245, 240);
-	private static final Color AMBER_TINT = new Color(250, 244, 230);
 	private static final Locale INDONESIAN = Locale.forLanguageTag("id-ID");
 	private static final int ACTION_COLUMN = 5;
 
@@ -378,7 +376,6 @@ public class MasterDataPanel extends JPanel {
 		for (Lapangan lapangan : allLapangan) {
 			String code = String.format(INDONESIAN, "LP-%03d", lapangan.getId()).toLowerCase(INDONESIAN);
 			String name = safe(lapangan.getNamaLapangan()).toLowerCase(INDONESIAN);
-			String type = getTypeName(lapangan).toLowerCase(INDONESIAN);
 			boolean matchesText = keyword.isEmpty() || code.contains(keyword) || name.contains(keyword);
 			boolean matchesType = selectedType == null || selectedType.equals("Semua jenis")
 					|| selectedType.equalsIgnoreCase(getTypeName(lapangan));
