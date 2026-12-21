@@ -188,11 +188,10 @@ public class PelangganPanel extends JPanel {
         }
     }
 
-    // ---------- dipanggil controller ----------
-
     public void showPelanggan(List<Pelanggan> items, boolean hasMore, int offset) {
         model.setRows(items);
-        pageLabel.setText(items.isEmpty() ? "Tidak ada data" : "Menampilkan " + (offset + 1) + "-" + (offset + items.size()));
+        pageLabel.setText(
+                items.isEmpty() ? "Tidak ada data" : "Menampilkan " + (offset + 1) + "-" + (offset + items.size()));
         btnPrev.setEnabled(offset > 0);
         btnNext.setEnabled(hasMore);
         updateButtons();

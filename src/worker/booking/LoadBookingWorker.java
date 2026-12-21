@@ -16,7 +16,7 @@ public class LoadBookingWorker extends SwingWorker<BoogorApiClient.Result, Void>
     private final Consumer<String> onError;
 
     public LoadBookingWorker(BoogorApiClient api, Map<String, String> filter, int limit, int offset,
-                             Consumer<BoogorApiClient.Result> onSuccess, Consumer<String> onError) {
+            Consumer<BoogorApiClient.Result> onSuccess, Consumer<String> onError) {
         this.api = api;
         this.filter = filter;
         this.limit = limit;

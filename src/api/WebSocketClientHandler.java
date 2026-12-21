@@ -15,8 +15,7 @@ public class WebSocketClientHandler extends WebSocketClient {
 
     public WebSocketClientHandler(
             URI serverUri,
-            Consumer<String> messageHandler
-    ) {
+            Consumer<String> messageHandler) {
         super(serverUri);
         this.messageHandler = messageHandler;
     }
@@ -26,15 +25,13 @@ public class WebSocketClientHandler extends WebSocketClient {
         reconnecting.set(false);
 
         System.out.println(
-                "BOOGOR WebSocket connected!"
-        );
+                "BOOGOR WebSocket connected!");
     }
 
     @Override
     public void onMessage(String message) {
         System.out.println(
-                "WebSocket message: " + message
-        );
+                "WebSocket message: " + message);
 
         if (messageHandler != null) {
             messageHandler.accept(message);
@@ -45,11 +42,9 @@ public class WebSocketClientHandler extends WebSocketClient {
     public void onClose(
             int code,
             String reason,
-            boolean remote
-    ) {
+            boolean remote) {
         System.out.println(
-                "WebSocket disconnected: " + reason
-        );
+                "WebSocket disconnected: " + reason);
 
         if (!manualClose) {
             reconnectAfterDelay();
@@ -59,8 +54,7 @@ public class WebSocketClientHandler extends WebSocketClient {
     @Override
     public void onError(Exception ex) {
         System.err.println(
-                "BOOGOR WebSocket error: " + ex.getMessage()
-        );
+                "BOOGOR WebSocket error: " + ex.getMessage());
     }
 
     private void reconnectAfterDelay() {
@@ -81,8 +75,7 @@ public class WebSocketClientHandler extends WebSocketClient {
                     }
 
                     System.out.println(
-                            "Reconnecting to BOOGOR WebSocket..."
-                    );
+                            "Reconnecting to BOOGOR WebSocket...");
 
                     try {
                         reconnectBlocking();
@@ -93,14 +86,12 @@ public class WebSocketClientHandler extends WebSocketClient {
 
                     } catch (Exception e) {
                         System.err.println(
-                                "Reconnect failed: " + e.getMessage()
-                        );
+                                "Reconnect failed: " + e.getMessage());
                     }
 
                     if (isOpen()) {
                         System.out.println(
-                                "BOOGOR WebSocket reconnected!"
-                        );
+                                "BOOGOR WebSocket reconnected!");
                         break;
                     }
                 }
@@ -126,8 +117,7 @@ public class WebSocketClientHandler extends WebSocketClient {
             close();
         } catch (Exception e) {
             System.err.println(
-                    "Error closing WebSocket: " + e.getMessage()
-            );
+                    "Error closing WebSocket: " + e.getMessage());
         }
     }
 }

@@ -10,8 +10,7 @@ public class Pembayaran {
     public static final int LUNAS = 3;
     public static final int DITOLAK = 4;
 
-    /** Id metode = indeks + 1 (sesuai seed: 1 Tunai, 2 Transfer, 3 QRIS). */
-    public static final String[] METODE = {"Tunai", "Transfer", "QRIS"};
+    public static final String[] METODE = { "Tunai", "Transfer", "QRIS" };
 
     private Integer id;
     private int idBooking;
@@ -45,30 +44,90 @@ public class Pembayaran {
         return p;
     }
 
-    public Integer getId() { return id; }
-    public int getIdBooking() { return idBooking; }
-    public void setIdBooking(int v) { this.idBooking = v; }
-    public String getKodeBooking() { return kodeBooking; }
-    public String getNamaPelanggan() { return namaPelanggan; }
-    public String getJenisPembayaran() { return jenisPembayaran; }
-    public void setJenisPembayaran(String v) { this.jenisPembayaran = v; }
-    public int getIdMetode() { return idMetode; }
-    public void setIdMetode(int v) { this.idMetode = v; }
-    public String getNamaMetode() { return namaMetode; }
-    public Double getJumlahBayar() { return jumlahBayar; }
-    public void setJumlahBayar(Double v) { this.jumlahBayar = v; }
-    public double getTotalHarga() { return totalHarga; }
-    public int getIdStatusBayar() { return idStatusBayar; }
-    public String getNamaStatusBayar() { return namaStatusBayar; }
-    public String getBuktiPembayaran() { return buktiPembayaran; }
-    public void setBuktiPembayaran(String v) { this.buktiPembayaran = v == null ? "" : v.trim(); }
-    public String getCatatan() { return catatan; }
-    public void setCatatan(String v) { this.catatan = v == null ? "" : v.trim(); }
+    public Integer getId() {
+        return id;
+    }
 
-    public boolean isMenungguVerifikasi() { return idStatusBayar == MENUNGGU_VERIFIKASI; }
-    public boolean isLunas() { return idStatusBayar == LUNAS; }
+    public int getIdBooking() {
+        return idBooking;
+    }
 
-    /** Hanya Menunggu Verifikasi atau Ditolak yang boleh diedit. */
+    public void setIdBooking(int v) {
+        this.idBooking = v;
+    }
+
+    public String getKodeBooking() {
+        return kodeBooking;
+    }
+
+    public String getNamaPelanggan() {
+        return namaPelanggan;
+    }
+
+    public String getJenisPembayaran() {
+        return jenisPembayaran;
+    }
+
+    public void setJenisPembayaran(String v) {
+        this.jenisPembayaran = v;
+    }
+
+    public int getIdMetode() {
+        return idMetode;
+    }
+
+    public void setIdMetode(int v) {
+        this.idMetode = v;
+    }
+
+    public String getNamaMetode() {
+        return namaMetode;
+    }
+
+    public Double getJumlahBayar() {
+        return jumlahBayar;
+    }
+
+    public void setJumlahBayar(Double v) {
+        this.jumlahBayar = v;
+    }
+
+    public double getTotalHarga() {
+        return totalHarga;
+    }
+
+    public int getIdStatusBayar() {
+        return idStatusBayar;
+    }
+
+    public String getNamaStatusBayar() {
+        return namaStatusBayar;
+    }
+
+    public String getBuktiPembayaran() {
+        return buktiPembayaran;
+    }
+
+    public void setBuktiPembayaran(String v) {
+        this.buktiPembayaran = v == null ? "" : v.trim();
+    }
+
+    public String getCatatan() {
+        return catatan;
+    }
+
+    public void setCatatan(String v) {
+        this.catatan = v == null ? "" : v.trim();
+    }
+
+    public boolean isMenungguVerifikasi() {
+        return idStatusBayar == MENUNGGU_VERIFIKASI;
+    }
+
+    public boolean isLunas() {
+        return idStatusBayar == LUNAS;
+    }
+
     public boolean isEditable() {
         return idStatusBayar == MENUNGGU_VERIFIKASI || idStatusBayar == DITOLAK;
     }

@@ -7,7 +7,6 @@ import javax.swing.SwingWorker;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Menambah pelanggan (POST), atau mengubahnya (PUT) jika editingId terisi. */
 public class SavePelangganWorker extends SwingWorker<Pelanggan, Void> {
     private final BoogorApiClient api;
     private final Integer editingId;
@@ -16,7 +15,7 @@ public class SavePelangganWorker extends SwingWorker<Pelanggan, Void> {
     private final Consumer<String> onError;
 
     public SavePelangganWorker(BoogorApiClient api, Integer editingId, Pelanggan pelanggan,
-                               Consumer<Pelanggan> onSuccess, Consumer<String> onError) {
+            Consumer<Pelanggan> onSuccess, Consumer<String> onError) {
         this.api = api;
         this.editingId = editingId;
         this.pelanggan = pelanggan;

@@ -7,7 +7,6 @@ import javax.swing.SwingWorker;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Mengubah jadwal atau catatan booking: PUT /bookings/{id}. */
 public class UpdateBookingDataWorker extends SwingWorker<Booking, Void> {
     private final BoogorApiClient api;
     private final int id;
@@ -16,7 +15,7 @@ public class UpdateBookingDataWorker extends SwingWorker<Booking, Void> {
     private final Consumer<String> onError;
 
     public UpdateBookingDataWorker(BoogorApiClient api, int id, Booking booking, Consumer<Booking> onSuccess,
-                                   Consumer<String> onError) {
+            Consumer<String> onError) {
         this.api = api;
         this.id = id;
         this.booking = booking;

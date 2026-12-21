@@ -13,7 +13,7 @@ public class DeletePembayaranWorker extends SwingWorker<Boolean, Void> {
     private final Consumer<String> onError;
 
     public DeletePembayaranWorker(BoogorApiClient api, int id, Consumer<Boolean> onSuccess,
-                                  Consumer<String> onError) {
+            Consumer<String> onError) {
         this.api = api;
         this.id = id;
         this.onSuccess = onSuccess;

@@ -7,7 +7,6 @@ import javax.swing.SwingWorker;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Mencatat pembayaran baru (POST), atau mengubah yang masih boleh diedit (PUT) jika editingId terisi. */
 public class SavePembayaranWorker extends SwingWorker<Pembayaran, Void> {
     private final BoogorApiClient api;
     private final Integer editingId;
@@ -16,7 +15,7 @@ public class SavePembayaranWorker extends SwingWorker<Pembayaran, Void> {
     private final Consumer<String> onError;
 
     public SavePembayaranWorker(BoogorApiClient api, Integer editingId, Pembayaran pembayaran,
-                                Consumer<Pembayaran> onSuccess, Consumer<String> onError) {
+            Consumer<Pembayaran> onSuccess, Consumer<String> onError) {
         this.api = api;
         this.editingId = editingId;
         this.pembayaran = pembayaran;

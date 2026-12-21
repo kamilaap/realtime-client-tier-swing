@@ -25,7 +25,8 @@ public class PelangganDialog extends JDialog {
     private final JTextField emailField = new JTextField(24);
     private final JTextField alamatField = new JTextField(24);
     private final JButton btnSave = new JButton("Simpan");
-    private Consumer<Pelanggan> onSubmit = p -> { };
+    private Consumer<Pelanggan> onSubmit = p -> {
+    };
 
     public PelangganDialog(Window owner, Pelanggan existing) {
         super(owner, existing == null ? "Tambah pelanggan" : "Ubah pelanggan", ModalityType.APPLICATION_MODAL);

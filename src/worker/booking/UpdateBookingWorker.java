@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Mengubah status booking. Status Dibatalkan memakai endpoint cancel beserta alasan. */
 public class UpdateBookingWorker extends SwingWorker<Booking, Void> {
     private final BoogorApiClient api;
     private final int id;
@@ -19,7 +18,7 @@ public class UpdateBookingWorker extends SwingWorker<Booking, Void> {
     private final Consumer<String> onError;
 
     public UpdateBookingWorker(BoogorApiClient api, int id, int idStatus, String alasan,
-                               Consumer<Booking> onSuccess, Consumer<String> onError) {
+            Consumer<Booking> onSuccess, Consumer<String> onError) {
         this.api = api;
         this.id = id;
         this.idStatus = idStatus;

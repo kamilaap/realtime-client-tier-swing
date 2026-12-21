@@ -31,10 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Dialog tambah / ubah booking. */
 public class BookingDialog extends JDialog {
-
-    /** Item pilihan lapangan pada combo box. */
     public record LapanganItem(int id, String nama, double harga) {
         @Override
         public String toString() {
@@ -55,12 +52,15 @@ public class BookingDialog extends JDialog {
     private final JButton btnCheck = new JButton("Cek jadwal");
     private final JButton btnSave = new JButton("Simpan");
     private final Booking existing;
-    private Consumer<Booking> onSave = b -> { };
-    private Consumer<Booking> onCheck = b -> { };
-    private Consumer<String> onSearchPelanggan = q -> { };
+    private Consumer<Booking> onSave = b -> {
+    };
+    private Consumer<Booking> onCheck = b -> {
+    };
+    private Consumer<String> onSearchPelanggan = q -> {
+    };
 
     public BookingDialog(Window owner, Booking existing, List<Map<String, Object>> lapangan,
-                         List<Pelanggan> pelanggan) {
+            List<Pelanggan> pelanggan) {
         super(owner, existing == null ? "Booking baru" : "Ubah booking " + existing.getKodeBooking(),
                 ModalityType.APPLICATION_MODAL);
         this.existing = existing;
@@ -105,7 +105,7 @@ public class BookingDialog extends JDialog {
             Pelanggan stub = new Pelanggan();
             stub.setId(existing.getIdPelanggan());
             stub.setNama(existing.getNamaPelanggan());
-            pelangganBox.setModel(new DefaultComboBoxModel<>(new Pelanggan[]{stub}));
+            pelangganBox.setModel(new DefaultComboBoxModel<>(new Pelanggan[] { stub }));
             pelangganBox.setEnabled(false);
             pelangganSearch.setEnabled(false);
             btnSearch.setEnabled(false);
@@ -130,9 +130,17 @@ public class BookingDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    public void setOnSave(Consumer<Booking> c) { this.onSave = c; }
-    public void setOnCheck(Consumer<Booking> c) { this.onCheck = c; }
-    public void setOnSearchPelanggan(Consumer<String> c) { this.onSearchPelanggan = c; }
+    public void setOnSave(Consumer<Booking> c) {
+        this.onSave = c;
+    }
+
+    public void setOnCheck(Consumer<Booking> c) {
+        this.onCheck = c;
+    }
+
+    public void setOnSearchPelanggan(Consumer<String> c) {
+        this.onSearchPelanggan = c;
+    }
 
     public void setSubmitting(boolean submitting) {
         btnSave.setEnabled(!submitting);
@@ -162,17 +170,18 @@ public class BookingDialog extends JDialog {
         updateEstimate();
     }
 
-    /** Hasil cek jadwal dari server: tersedia, jam_selesai, harga_per_jam, total_harga. */
     public void showAvailability(Map<String, Object> a) {
         if (BoogorApiClient.flag(a.get("tersedia"))) {
             availLabel.setForeground(new Color(0x0F7A62));
-            availLabel.setText("Slot tersedia, selesai " + BoogorApiClient.jam(BoogorApiClient.text(a.get("jam_selesai"))));
+            availLabel.setText(
+                    "Slot tersedia, selesai " + BoogorApiClient.jam(BoogorApiClient.text(a.get("jam_selesai"))));
         } else {
             availLabel.setForeground(new Color(0xC0392B));
             availLabel.setText("Jadwal sudah dipesan");
         }
-        estimasiLabel.setText(durasi() + " jam x " + BoogorApiClient.rupiah(BoogorApiClient.decimal(a.get("harga_per_jam")))
-                + " = " + BoogorApiClient.rupiah(BoogorApiClient.decimal(a.get("total_harga"))));
+        estimasiLabel
+                .setText(durasi() + " jam x " + BoogorApiClient.rupiah(BoogorApiClient.decimal(a.get("harga_per_jam")))
+                        + " = " + BoogorApiClient.rupiah(BoogorApiClient.decimal(a.get("total_harga"))));
     }
 
     private int durasi() {
@@ -192,7 +201,7 @@ public class BookingDialog extends JDialog {
         LapanganItem l = (LapanganItem) lapanganBox.getSelectedItem();
         estimasiLabel.setText(l == null ? " "
                 : durasi() + " jam x " + BoogorApiClient.rupiah(l.harga()) + " = "
-                + BoogorApiClient.rupiah(l.harga() * durasi()));
+                        + BoogorApiClient.rupiah(l.harga() * durasi()));
     }
 
     private Booking readBooking() {

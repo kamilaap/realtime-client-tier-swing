@@ -89,8 +89,6 @@ public class PelangganController {
         }), fail()).execute();
     }
 
-    // ---------- indikator sibuk ----------
-
     private void begin() {
         pending++;
         view.setBusy(true);

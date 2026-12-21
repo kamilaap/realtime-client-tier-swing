@@ -51,35 +51,98 @@ public class Booking {
         return b;
     }
 
-    public Integer getId() { return id; }
-    public String getKodeBooking() { return kodeBooking; }
-    public int getIdPelanggan() { return idPelanggan; }
-    public void setIdPelanggan(int v) { this.idPelanggan = v; }
-    public String getNamaPelanggan() { return namaPelanggan; }
-    public int getIdLapangan() { return idLapangan; }
-    public void setIdLapangan(int v) { this.idLapangan = v; }
-    public String getNamaLapangan() { return namaLapangan; }
-    public String getTanggalMain() { return tanggalMain; }
-    public void setTanggalMain(String v) { this.tanggalMain = v == null ? "" : v.trim(); }
-    public String getJamMulai() { return jamMulai; }
-    public void setJamMulai(String v) { this.jamMulai = v == null ? "" : v.trim(); }
-    public String getJamSelesai() { return jamSelesai; }
-    public int getDurasi() { return durasi; }
-    public void setDurasi(int v) { this.durasi = v; }
-    public double getHargaPerJam() { return hargaPerJam; }
-    public double getTotalHarga() { return totalHarga; }
-    public double getTotalTerbayar() { return totalTerbayar; }
-    public int getIdStatus() { return idStatus; }
-    public String getNamaStatus() { return namaStatus; }
-    public String getCatatan() { return catatan; }
-    public void setCatatan(String v) { this.catatan = v == null ? "" : v.trim(); }
+    public Integer getId() {
+        return id;
+    }
 
-    /** Hanya booking Menunggu atau Dikonfirmasi yang boleh diubah atau dibatalkan. */
+    public String getKodeBooking() {
+        return kodeBooking;
+    }
+
+    public int getIdPelanggan() {
+        return idPelanggan;
+    }
+
+    public void setIdPelanggan(int v) {
+        this.idPelanggan = v;
+    }
+
+    public String getNamaPelanggan() {
+        return namaPelanggan;
+    }
+
+    public int getIdLapangan() {
+        return idLapangan;
+    }
+
+    public void setIdLapangan(int v) {
+        this.idLapangan = v;
+    }
+
+    public String getNamaLapangan() {
+        return namaLapangan;
+    }
+
+    public String getTanggalMain() {
+        return tanggalMain;
+    }
+
+    public void setTanggalMain(String v) {
+        this.tanggalMain = v == null ? "" : v.trim();
+    }
+
+    public String getJamMulai() {
+        return jamMulai;
+    }
+
+    public void setJamMulai(String v) {
+        this.jamMulai = v == null ? "" : v.trim();
+    }
+
+    public String getJamSelesai() {
+        return jamSelesai;
+    }
+
+    public int getDurasi() {
+        return durasi;
+    }
+
+    public void setDurasi(int v) {
+        this.durasi = v;
+    }
+
+    public double getHargaPerJam() {
+        return hargaPerJam;
+    }
+
+    public double getTotalHarga() {
+        return totalHarga;
+    }
+
+    public double getTotalTerbayar() {
+        return totalTerbayar;
+    }
+
+    public int getIdStatus() {
+        return idStatus;
+    }
+
+    public String getNamaStatus() {
+        return namaStatus;
+    }
+
+    public String getCatatan() {
+        return catatan;
+    }
+
+    public void setCatatan(String v) {
+        this.catatan = v == null ? "" : v.trim();
+    }
+
     public boolean isEditable() {
         return idStatus == MENUNGGU || idStatus == DIKONFIRMASI;
     }
 
-    /** Harga tidak ikut dikirim: server selalu menghitungnya dari tabel lapangan. */
     public Map<String, Object> toRequest() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id_pelanggan", idPelanggan);
@@ -91,7 +154,6 @@ public class Booking {
         return m;
     }
 
-    /** Validasi bagian jadwal saja (dipakai juga untuk cek ketersediaan). */
     public String validateJadwal() {
         if (idLapangan <= 0) {
             return "Pilih lapangan";

@@ -40,8 +40,8 @@ public class BookingPanel extends JPanel {
     private final JTable table = new JTable(model);
     private final JTextField searchField = new JTextField(14);
     private final JTextField dateField = new JTextField(9);
-    private final JComboBox<String> statusBox =
-            new JComboBox<>(new String[]{"Semua status", "Menunggu", "Dikonfirmasi", "Selesai", "Dibatalkan"});
+    private final JComboBox<String> statusBox = new JComboBox<>(
+            new String[] { "Semua status", "Menunggu", "Dikonfirmasi", "Selesai", "Dibatalkan" });
     private final JLabel liveLabel = new JLabel("Realtime: menghubungkan...");
     private final JLabel infoLabel = new JLabel(" ");
     private final JLabel pageLabel = new JLabel(" ");
@@ -232,8 +232,6 @@ public class BookingPanel extends JPanel {
         btnDelete.setEnabled(b != null && b.getIdStatus() == Booking.MENUNGGU);
     }
 
-    // ---------- dipanggil BoogorFrame (WebSocket) ----------
-
     public void setRealtimeStatus(boolean connected) {
         liveLabel.setForeground(connected ? GREEN : new Color(0xA66A00));
         liveLabel.setText(connected ? "Realtime: terhubung" : "Realtime: terputus, mencoba menyambung ulang");
@@ -247,11 +245,10 @@ public class BookingPanel extends JPanel {
         }
     }
 
-    // ---------- dipanggil controller ----------
-
     public void showBookings(List<Booking> items, boolean hasMore, int offset) {
         model.setRows(items);
-        pageLabel.setText(items.isEmpty() ? "Tidak ada data" : "Menampilkan " + (offset + 1) + "-" + (offset + items.size()));
+        pageLabel.setText(
+                items.isEmpty() ? "Tidak ada data" : "Menampilkan " + (offset + 1) + "-" + (offset + items.size()));
         btnPrev.setEnabled(offset > 0);
         btnNext.setEnabled(hasMore);
         updateButtons();

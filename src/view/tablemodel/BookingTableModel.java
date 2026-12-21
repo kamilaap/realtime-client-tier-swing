@@ -13,8 +13,8 @@ import java.util.List;
 
 public class BookingTableModel extends AbstractTableModel {
     public static final int COL_STATUS = 8;
-    private static final String[] COLUMNS =
-            {"ID", "Kode", "Pelanggan", "Lapangan", "Tanggal", "Jam", "Total", "Terbayar", "Status"};
+    private static final String[] COLUMNS = { "ID", "Kode", "Pelanggan", "Lapangan", "Tanggal", "Jam", "Total",
+            "Terbayar", "Status" };
 
     private final List<Booking> rows = new ArrayList<>();
 
@@ -47,23 +47,31 @@ public class BookingTableModel extends AbstractTableModel {
     public Object getValueAt(int row, int column) {
         Booking b = rows.get(row);
         switch (column) {
-            case 0: return b.getId();
-            case 1: return b.getKodeBooking();
-            case 2: return b.getNamaPelanggan();
-            case 3: return b.getNamaLapangan();
-            case 4: return b.getTanggalMain();
-            case 5: return BoogorApiClient.jam(b.getJamMulai()) + "-" + BoogorApiClient.jam(b.getJamSelesai());
-            case 6: return BoogorApiClient.rupiah(b.getTotalHarga());
-            case 7: return BoogorApiClient.rupiah(b.getTotalTerbayar());
-            default: return b.getNamaStatus();
+            case 0:
+                return b.getId();
+            case 1:
+                return b.getKodeBooking();
+            case 2:
+                return b.getNamaPelanggan();
+            case 3:
+                return b.getNamaLapangan();
+            case 4:
+                return b.getTanggalMain();
+            case 5:
+                return BoogorApiClient.jam(b.getJamMulai()) + "-" + BoogorApiClient.jam(b.getJamSelesai());
+            case 6:
+                return BoogorApiClient.rupiah(b.getTotalHarga());
+            case 7:
+                return BoogorApiClient.rupiah(b.getTotalTerbayar());
+            default:
+                return b.getNamaStatus();
         }
     }
 
-    /** Teks status diberi warna sesuai maknanya. Dipakai juga oleh tabel Pembayaran. */
     public static class StatusRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focus,
-                                                       int r, int c) {
+                int r, int c) {
             super.getTableCellRendererComponent(t, v, sel, focus, r, c);
             setHorizontalAlignment(CENTER);
             String s = String.valueOf(v);

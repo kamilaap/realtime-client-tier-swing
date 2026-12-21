@@ -22,16 +22,45 @@ public class Pelanggan {
         return p;
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-    public String getNama() { return nama; }
-    public void setNama(String v) { this.nama = v == null ? "" : v.trim(); }
-    public String getNoHp() { return noHp; }
-    public void setNoHp(String v) { this.noHp = v == null ? "" : v.trim(); }
-    public String getEmail() { return email; }
-    public void setEmail(String v) { this.email = v == null ? "" : v.trim(); }
-    public String getAlamat() { return alamat; }
-    public void setAlamat(String v) { this.alamat = v == null ? "" : v.trim(); }
+    public Integer getId() {
+        return id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public String getNama() {
+        return nama;
+    }
+
+    public void setNama(String v) {
+        this.nama = v == null ? "" : v.trim();
+    }
+
+    public String getNoHp() {
+        return noHp;
+    }
+
+    public void setNoHp(String v) {
+        this.noHp = v == null ? "" : v.trim();
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String v) {
+        this.email = v == null ? "" : v.trim();
+    }
+
+    public String getAlamat() {
+        return alamat;
+    }
+
+    public void setAlamat(String v) {
+        this.alamat = v == null ? "" : v.trim();
+    }
 
     public Map<String, Object> toRequest() {
         Map<String, Object> m = new LinkedHashMap<>();

@@ -1,4 +1,3 @@
-
 package view.dialog;
 
 import api.BoogorApiClient;
@@ -29,14 +28,11 @@ public class PembayaranDialog extends JDialog {
 
     private final JTextField bookingField = new JTextField(14);
     private final JButton btnCek = new JButton("Cek tagihan");
-    private final JLabel ringkasanLabel =
-            new JLabel("Isi ID booking lalu klik Cek tagihan.");
+    private final JLabel ringkasanLabel = new JLabel("Isi ID booking lalu klik Cek tagihan.");
 
-    private final JComboBox<String> jenisBox =
-            new JComboBox<>(new String[]{"DP", "Pelunasan"});
+    private final JComboBox<String> jenisBox = new JComboBox<>(new String[] { "DP", "Pelunasan" });
 
-    private final JComboBox<String> metodeBox =
-            new JComboBox<>(Pembayaran.METODE);
+    private final JComboBox<String> metodeBox = new JComboBox<>(Pembayaran.METODE);
 
     private final JTextField jumlahField = new JTextField(14);
     private final JTextField buktiField = new JTextField(14);
@@ -46,15 +42,16 @@ public class PembayaranDialog extends JDialog {
 
     private final Pembayaran existing;
 
-    private Consumer<Pembayaran> onSubmit = p -> {};
-    private Consumer<Integer> onCheckBooking = id -> {};
+    private Consumer<Pembayaran> onSubmit = p -> {
+    };
+    private Consumer<Integer> onCheckBooking = id -> {
+    };
 
     public PembayaranDialog(Window owner, Pembayaran existing) {
         super(
-            owner,
-            existing == null ? "Catat pembayaran" : "Ubah pembayaran",
-            JDialog.ModalityType.APPLICATION_MODAL
-        );
+                owner,
+                existing == null ? "Catat pembayaran" : "Ubah pembayaran",
+                JDialog.ModalityType.APPLICATION_MODAL);
 
         this.existing = existing;
 
@@ -67,8 +64,7 @@ public class PembayaranDialog extends JDialog {
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(
-            BorderFactory.createEmptyBorder(16, 16, 8, 16)
-        );
+                BorderFactory.createEmptyBorder(16, 16, 8, 16));
 
         addRow(form, 0, "ID booking", booking);
         addRow(form, 1, "Tagihan", ringkasanLabel);
@@ -81,8 +77,7 @@ public class PembayaranDialog extends JDialog {
         JButton btnCancel = new JButton("Batal");
 
         JPanel buttons = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT, 8, 8)
-        );
+                new FlowLayout(FlowLayout.RIGHT, 8, 8));
 
         buttons.add(btnCancel);
         buttons.add(btnSave);
@@ -92,38 +87,31 @@ public class PembayaranDialog extends JDialog {
 
         if (existing != null) {
             bookingField.setText(
-                String.valueOf(existing.getIdBooking())
-            );
+                    String.valueOf(existing.getIdBooking()));
 
             bookingField.setEnabled(false);
             btnCek.setEnabled(false);
 
             jenisBox.setSelectedItem(
-                existing.getJenisPembayaran()
-            );
+                    existing.getJenisPembayaran());
 
             if (existing.getIdMetode() >= 1
                     && existing.getIdMetode() <= Pembayaran.METODE.length) {
                 metodeBox.setSelectedIndex(
-                    existing.getIdMetode() - 1
-                );
+                        existing.getIdMetode() - 1);
             }
 
             if (existing.getJumlahBayar() != null) {
                 jumlahField.setText(
-                    String.valueOf(
-                        existing.getJumlahBayar().longValue()
-                    )
-                );
+                        String.valueOf(
+                                existing.getJumlahBayar().longValue()));
             }
 
             buktiField.setText(
-                existing.getBuktiPembayaran()
-            );
+                    existing.getBuktiPembayaran());
 
             catatanField.setText(
-                existing.getCatatan()
-            );
+                    existing.getCatatan());
         }
 
         btnCancel.addActionListener(e -> dispose());
@@ -131,8 +119,7 @@ public class PembayaranDialog extends JDialog {
         btnCek.addActionListener(e -> {
             try {
                 int id = Integer.parseInt(
-                    bookingField.getText().trim()
-                );
+                        bookingField.getText().trim());
 
                 onCheckBooking.accept(id);
 
@@ -149,17 +136,17 @@ public class PembayaranDialog extends JDialog {
     }
 
     public void setOnSubmit(Consumer<Pembayaran> callback) {
-        this.onSubmit = callback != null ? callback : p -> {};
+        this.onSubmit = callback != null ? callback : p -> {
+        };
     }
 
     public void setOnCheckBooking(Consumer<Integer> callback) {
-        this.onCheckBooking =
-            callback != null ? callback : id -> {};
+        this.onCheckBooking = callback != null ? callback : id -> {
+        };
 
         if (existing != null) {
             this.onCheckBooking.accept(
-                existing.getIdBooking()
-            );
+                    existing.getIdBooking());
         }
     }
 
@@ -173,36 +160,30 @@ public class PembayaranDialog extends JDialog {
         }
 
         int menunggu = BoogorApiClient.integer(
-            data.get("menunggu_verifikasi")
-        );
+                data.get("menunggu_verifikasi"));
 
         ringkasanLabel.setForeground(Color.BLACK);
 
         ringkasanLabel.setText(
-            "<html>Total "
-            + BoogorApiClient.rupiah(
-                BoogorApiClient.decimal(data.get("total_harga"))
-            )
-            + " | Terverifikasi "
-            + BoogorApiClient.rupiah(
-                BoogorApiClient.decimal(data.get("terverifikasi"))
-            )
-            + " | Sisa "
-            + BoogorApiClient.rupiah(
-                BoogorApiClient.decimal(data.get("sisa"))
-            )
-            + "<br>Minimal DP "
-            + BoogorApiClient.rupiah(
-                BoogorApiClient.decimal(data.get("minimal_dp"))
-            )
-            + (menunggu > 0
-                ? "<br><b>Ada pembayaran menunggu verifikasi</b>"
-                : "")
-            + (BoogorApiClient.flag(data.get("lunas"))
-                ? "<br><b>Booking sudah lunas</b>"
-                : "")
-            + "</html>"
-        );
+                "<html>Total "
+                        + BoogorApiClient.rupiah(
+                                BoogorApiClient.decimal(data.get("total_harga")))
+                        + " | Terverifikasi "
+                        + BoogorApiClient.rupiah(
+                                BoogorApiClient.decimal(data.get("terverifikasi")))
+                        + " | Sisa "
+                        + BoogorApiClient.rupiah(
+                                BoogorApiClient.decimal(data.get("sisa")))
+                        + "<br>Minimal DP "
+                        + BoogorApiClient.rupiah(
+                                BoogorApiClient.decimal(data.get("minimal_dp")))
+                        + (menunggu > 0
+                                ? "<br><b>Ada pembayaran menunggu verifikasi</b>"
+                                : "")
+                        + (BoogorApiClient.flag(data.get("lunas"))
+                                ? "<br><b>Booking sudah lunas</b>"
+                                : "")
+                        + "</html>");
 
         pack();
     }
@@ -212,8 +193,7 @@ public class PembayaranDialog extends JDialog {
 
         try {
             idBooking = Integer.parseInt(
-                bookingField.getText().trim()
-            );
+                    bookingField.getText().trim());
         } catch (NumberFormatException e) {
             error("ID booking harus berupa angka");
             return;
@@ -244,45 +224,38 @@ public class PembayaranDialog extends JDialog {
 
         pembayaran.setIdBooking(idBooking);
         pembayaran.setJenisPembayaran(
-            (String) jenisBox.getSelectedItem()
-        );
+                (String) jenisBox.getSelectedItem());
         pembayaran.setIdMetode(
-            metodeBox.getSelectedIndex() + 1
-        );
+                metodeBox.getSelectedIndex() + 1);
         pembayaran.setJumlahBayar(jumlah);
         pembayaran.setBuktiPembayaran(
-            buktiField.getText().trim()
-        );
+                buktiField.getText().trim());
         pembayaran.setCatatan(
-            catatanField.getText().trim()
-        );
+                catatanField.getText().trim());
 
         onSubmit.accept(pembayaran);
     }
 
     private void error(String message) {
         JOptionPane.showMessageDialog(
-            this,
-            message,
-            "Gagal",
-            JOptionPane.ERROR_MESSAGE
-        );
+                this,
+                message,
+                "Gagal",
+                JOptionPane.ERROR_MESSAGE);
     }
 
     private static void addRow(
             JPanel panel,
             int row,
             String label,
-            JComponent component
-    ) {
+            JComponent component) {
         GridBagConstraints g = new GridBagConstraints();
 
         g.gridx = 0;
         g.gridy = row * 2;
         g.anchor = GridBagConstraints.WEST;
         g.insets = new Insets(
-            row == 0 ? 0 : 10, 0, 3, 0
-        );
+                row == 0 ? 0 : 10, 0, 3, 0);
 
         JLabel lbl = new JLabel(label);
         lbl.setForeground(new Color(0x6B7C75));

@@ -117,8 +117,6 @@ public class PembayaranController {
         }), fail()).execute();
     }
 
-    // ---------- indikator sibuk ----------
-
     private void begin() {
         pending++;
         view.setBusy(true);

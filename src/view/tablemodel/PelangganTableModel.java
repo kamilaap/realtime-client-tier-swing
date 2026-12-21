@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PelangganTableModel extends AbstractTableModel {
-    private static final String[] COLUMNS = {"ID", "Nama", "No HP", "Email", "Alamat"};
+    private static final String[] COLUMNS = { "ID", "Nama", "No HP", "Email", "Alamat" };
 
     private final List<Pelanggan> rows = new ArrayList<>();
 
@@ -40,11 +40,16 @@ public class PelangganTableModel extends AbstractTableModel {
     public Object getValueAt(int row, int column) {
         Pelanggan p = rows.get(row);
         switch (column) {
-            case 0: return p.getId();
-            case 1: return p.getNama();
-            case 2: return p.getNoHp();
-            case 3: return p.getEmail();
-            default: return p.getAlamat();
+            case 0:
+                return p.getId();
+            case 1:
+                return p.getNama();
+            case 2:
+                return p.getNoHp();
+            case 3:
+                return p.getEmail();
+            default:
+                return p.getAlamat();
         }
     }
 }

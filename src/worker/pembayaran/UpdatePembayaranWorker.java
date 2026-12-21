@@ -9,9 +9,10 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Mengubah status pembayaran: verifikasi (menjadi Lunas) atau tolak (menjadi Ditolak). */
 public class UpdatePembayaranWorker extends SwingWorker<Pembayaran, Void> {
-    public enum Aksi { VERIFIKASI, TOLAK }
+    public enum Aksi {
+        VERIFIKASI, TOLAK
+    }
 
     private final BoogorApiClient api;
     private final int id;
@@ -21,7 +22,7 @@ public class UpdatePembayaranWorker extends SwingWorker<Pembayaran, Void> {
     private final Consumer<String> onError;
 
     public UpdatePembayaranWorker(BoogorApiClient api, int id, Aksi aksi, String catatan,
-                                  Consumer<Pembayaran> onSuccess, Consumer<String> onError) {
+            Consumer<Pembayaran> onSuccess, Consumer<String> onError) {
         this.api = api;
         this.id = id;
         this.aksi = aksi;

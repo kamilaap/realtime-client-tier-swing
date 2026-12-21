@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Ringkasan tagihan satu booking: GET /bookings/{id}/pembayaran. */
 public class LoadRingkasanWorker extends SwingWorker<Map<String, Object>, Void> {
     private final BoogorApiClient api;
     private final int idBooking;
@@ -15,7 +14,7 @@ public class LoadRingkasanWorker extends SwingWorker<Map<String, Object>, Void> 
     private final Consumer<String> onError;
 
     public LoadRingkasanWorker(BoogorApiClient api, int idBooking, Consumer<Map<String, Object>> onSuccess,
-                               Consumer<String> onError) {
+            Consumer<String> onError) {
         this.api = api;
         this.idBooking = idBooking;
         this.onSuccess = onSuccess;

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Cek bentrok jadwal: GET /bookings/availability. */
 public class CheckAvailabilityWorker extends SwingWorker<Map<String, Object>, Void> {
     private final BoogorApiClient api;
     private final Booking booking;
@@ -17,7 +16,7 @@ public class CheckAvailabilityWorker extends SwingWorker<Map<String, Object>, Vo
     private final Consumer<String> onError;
 
     public CheckAvailabilityWorker(BoogorApiClient api, Booking booking, int excludeId,
-                                   Consumer<Map<String, Object>> onSuccess, Consumer<String> onError) {
+            Consumer<Map<String, Object>> onSuccess, Consumer<String> onError) {
         this.api = api;
         this.booking = booking;
         this.excludeId = excludeId;

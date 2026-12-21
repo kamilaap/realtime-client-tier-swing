@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Membuat booking baru: POST /bookings. */
 public class SaveBookingWorker extends SwingWorker<Booking, Void> {
     private final BoogorApiClient api;
     private final Booking booking;
@@ -16,7 +15,7 @@ public class SaveBookingWorker extends SwingWorker<Booking, Void> {
     private final Consumer<String> onError;
 
     public SaveBookingWorker(BoogorApiClient api, Booking booking, Consumer<Booking> onSuccess,
-                             Consumer<String> onError) {
+            Consumer<String> onError) {
         this.api = api;
         this.booking = booking;
         this.onSuccess = onSuccess;
