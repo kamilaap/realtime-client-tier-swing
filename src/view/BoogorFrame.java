@@ -20,17 +20,20 @@ import javax.swing.border.EmptyBorder;
 import api.BoogorApiClient;
 
 public class BoogorFrame extends JFrame {
+
     public static final String CARD_DASHBOARD = "dashboard";
     public static final String CARD_LAPORAN = "laporan";
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
+
     private final BoogorApiClient apiClient;
     private final DashboardPanel dashboardPanel;
     private final LaporanPanel laporanPanel;
 
     public BoogorFrame(String apiBaseUrl, URI wsUri) {
         super("BOOGOR - Sports Venue Booking System");
+
         this.apiClient = new BoogorApiClient(apiBaseUrl);
         this.dashboardPanel = new DashboardPanel(this.apiClient);
         this.laporanPanel = new LaporanPanel(this.apiClient);
@@ -100,8 +103,8 @@ public class BoogorFrame extends JFrame {
 
         contentPanel.add(dashboardPanel, CARD_DASHBOARD);
         contentPanel.add(laporanPanel, CARD_LAPORAN);
-        cardLayout.show(contentPanel, CARD_DASHBOARD);
 
+        cardLayout.show(contentPanel, CARD_DASHBOARD);
         add(contentPanel, BorderLayout.CENTER);
     }
 
@@ -126,8 +129,11 @@ public class BoogorFrame extends JFrame {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            String baseUrl = "http://localhost/realtime-application-tier-php/public";
+            String baseUrl =
+                    "http://localhost/realtime-application-tier-php/public";
+
             URI wsUri = URI.create("ws://localhost:3000");
+
             new BoogorFrame(baseUrl, wsUri).setVisible(true);
         });
     }

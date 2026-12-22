@@ -1,45 +1,42 @@
-package worker.mahasiswa;
+package worker.booking;
 
-import javax.swing.JOptionPane;
+import api.BoogorApiClient;
+import model.Booking;
+
 import javax.swing.SwingWorker;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
-import api.MahasiswaApiClient;
-import model.Mahasiswa;
-import view.MahasiswaFrame;
+public class SaveBookingWorker extends SwingWorker<Booking, Void> {
+    private final BoogorApiClient api;
+    private final Booking booking;
+    private final Consumer<Booking> onSuccess;
+    private final Consumer<String> onError;
 
-public class SaveMahasiswaWorker extends SwingWorker<Void, Void> {
-    private final MahasiswaFrame frame;
-    private final MahasiswaApiClient mahasiswaApiClient;
-    private final Mahasiswa mahasiswa;
-
-    public SaveMahasiswaWorker(MahasiswaFrame frame, MahasiswaApiClient mahasiswaApiClient, Mahasiswa mahasiswa) {
-        this.frame = frame;
-        this.mahasiswaApiClient = mahasiswaApiClient;
-        this.mahasiswa = mahasiswa;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Saving new mahasiswa...");
+    public SaveBookingWorker(BoogorApiClient api, Booking booking, Consumer<Booking> onSuccess,
+            Consumer<String> onError) {
+        this.api = api;
+        this.booking = booking;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
-    protected Void doInBackground() throws Exception {
-        mahasiswaApiClient.create(mahasiswa);
-        return null;
+    protected Booking doInBackground() throws Exception {
+        Map<String, Object> body = booking.toRequest();
+        body.put("id_admin", BoogorApiClient.getAdminId());
+        return Booking.fromMap(api.postJson("/bookings", body).map());
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
-            get(); // To catch any exception
-            frame.getProgressBar().setString("Mahasiswa saved successfully");
-            JOptionPane.showMessageDialog(frame,
-                    "New mahasiswa record has been saved.",
-                    "Success", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Failed to save mahasiswa");
-            JOptionPane.showMessageDialog(frame,
-                    "Error saving data: \n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.accept(get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            onError.accept(BoogorApiClient.errorMessage(e));
         }
     }
 }

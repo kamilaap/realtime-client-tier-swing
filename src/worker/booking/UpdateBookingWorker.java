@@ -1,45 +1,51 @@
-package worker.mahasiswa;
+package worker.booking;
 
-import javax.swing.JOptionPane;
+import api.BoogorApiClient;
+import model.Booking;
+
 import javax.swing.SwingWorker;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
-import api.MahasiswaApiClient;
-import model.Mahasiswa;
-import view.MahasiswaFrame;
+public class UpdateBookingWorker extends SwingWorker<Booking, Void> {
+    private final BoogorApiClient api;
+    private final int id;
+    private final int idStatus;
+    private final String alasan;
+    private final Consumer<Booking> onSuccess;
+    private final Consumer<String> onError;
 
-public class UpdateMahasiswaWorker extends SwingWorker<Void, Void> {
-    private final MahasiswaFrame frame;
-    private final MahasiswaApiClient mahasiswaApiClient;
-    private final Mahasiswa mahasiswa;
-
-    public UpdateMahasiswaWorker(MahasiswaFrame frame, MahasiswaApiClient mahasiswaApiClient, Mahasiswa mahasiswa) {
-        this.frame = frame;
-        this.mahasiswaApiClient = mahasiswaApiClient;
-        this.mahasiswa = mahasiswa;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Updating mahasiswa data...");
+    public UpdateBookingWorker(BoogorApiClient api, int id, int idStatus, String alasan,
+            Consumer<Booking> onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.id = id;
+        this.idStatus = idStatus;
+        this.alasan = alasan;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
-    protected Void doInBackground() throws Exception {
-        mahasiswaApiClient.update(mahasiswa);
-        return null;
+    protected Booking doInBackground() throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (idStatus == Booking.DIBATALKAN) {
+            body.put("alasan_pembatalan", alasan);
+            return Booking.fromMap(api.putJson("/bookings/" + id + "/cancel", body).map());
+        }
+        body.put("id_status", idStatus);
+        return Booking.fromMap(api.putJson("/bookings/" + id + "/status", body).map());
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
-            get();
-            frame.getProgressBar().setString("Mahasiswa updated successfully");
-            JOptionPane.showMessageDialog(frame,
-                    "Mahasiswa record has been updated.",
-                    "Success", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Failed to update mahasiswa");
-            JOptionPane.showMessageDialog(frame,
-                    "Error updating data: \n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.accept(get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            onError.accept(BoogorApiClient.errorMessage(e));
         }
     }
 }

@@ -1,41 +1,43 @@
-package worker.mahasiswa;
+package worker.booking;
 
-import java.util.List;
+import api.BoogorApiClient;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
-import api.MahasiswaApiClient;
-import model.Mahasiswa;
-import view.MahasiswaFrame;
+public class LoadBookingWorker extends SwingWorker<BoogorApiClient.Result, Void> {
+    private final BoogorApiClient api;
+    private final Map<String, String> filter;
+    private final int limit;
+    private final int offset;
+    private final Consumer<BoogorApiClient.Result> onSuccess;
+    private final Consumer<String> onError;
 
-public class LoadMahasiswaWorker extends SwingWorker<List<Mahasiswa>, Void> {
-    private final MahasiswaFrame frame;
-    private final MahasiswaApiClient mahasiswaApiClient;
-
-    public LoadMahasiswaWorker(MahasiswaFrame frame, MahasiswaApiClient mahasiswaApiClient) {
-        this.frame = frame;
-        this.mahasiswaApiClient = mahasiswaApiClient;
-        frame.getProgressBar().setIndeterminate(true);
-        frame.getProgressBar().setString("Loading mahasiswa data...");
+    public LoadBookingWorker(BoogorApiClient api, Map<String, String> filter, int limit, int offset,
+            Consumer<BoogorApiClient.Result> onSuccess, Consumer<String> onError) {
+        this.api = api;
+        this.filter = filter;
+        this.limit = limit;
+        this.offset = offset;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
-    protected List<Mahasiswa> doInBackground() throws Exception {
-        return mahasiswaApiClient.findAll();
+    protected BoogorApiClient.Result doInBackground() throws Exception {
+        return api.list("/bookings", filter, limit, offset);
     }
 
     @Override
     protected void done() {
-        frame.getProgressBar().setIndeterminate(false);
         try {
-            List<Mahasiswa> result = get();
-            frame.getProgressBar().setString(result.size() + " records loaded");
-        } catch (Exception e) {
-            frame.getProgressBar().setString("Failed to load data");
-            JOptionPane.showMessageDialog(frame,
-                    "Error loading data: \n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            onSuccess.accept(get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            onError.accept(BoogorApiClient.errorMessage(e));
         }
     }
 }
