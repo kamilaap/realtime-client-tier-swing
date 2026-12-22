@@ -178,12 +178,12 @@ public class LaporanPanel extends JPanel {
         wsHandler.connect();
     }
 
-    public void closeRealtime() {
-        if (wsHandler != null) {
-            wsHandler.closeGracefully();
-            wsHandler = null;
-        }
+public void closeRealtime() {
+    if (wsHandler != null) {
+        wsHandler.disconnectManually();
+        wsHandler = null;
     }
+}
 
     public void renderLaporanJson(String rawJson) {
         try {
