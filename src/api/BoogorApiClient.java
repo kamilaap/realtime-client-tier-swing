@@ -1,3 +1,4 @@
+
 package api;
 
 import java.io.IOException;
@@ -23,7 +24,8 @@ import com.google.gson.reflect.TypeToken;
 
 public class BoogorApiClient {
 
-    private static final String DEFAULT_BASE_URL = "http://127.0.0.1:8000";
+    private static final String DEFAULT_BASE_URL =
+            "http://127.0.0.1:8000";
 
     private final String baseUrl;
     private final HttpClient client;
@@ -67,28 +69,38 @@ public class BoogorApiClient {
     }
 
     public BoogorApiClient(String baseUrl) {
+
         if (baseUrl == null || baseUrl.isBlank()) {
-            throw new IllegalArgumentException("Base URL tidak boleh kosong");
+            throw new IllegalArgumentException(
+                    "Base URL tidak boleh kosong"
+            );
         }
 
         String normalized = baseUrl.trim();
+
         while (normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
+            normalized = normalized.substring(
+                    0,
+                    normalized.length() - 1
+            );
         }
 
         this.baseUrl = normalized;
 
         this.client = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(Duration.ofSeconds(15))
                 .build();
 
         this.gson = new Gson();
     }
 
     private String buildUrl(String endpoint) {
+
         if (endpoint == null || endpoint.isBlank()) {
-            throw new IllegalArgumentException("Endpoint tidak boleh kosong");
+            throw new IllegalArgumentException(
+                    "Endpoint tidak boleh kosong"
+            );
         }
 
         String path = endpoint.startsWith("/")
@@ -96,9 +108,15 @@ public class BoogorApiClient {
                 : "/" + endpoint;
 
         if (baseUrl.endsWith("/api")) {
-            return baseUrl + (path.startsWith("/api/")
-                    ? path.substring(4)
-                    : path);
+            if (path.equals("/api")) {
+                return baseUrl;
+            }
+
+            if (path.startsWith("/api/")) {
+                return baseUrl + path.substring(4);
+            }
+
+            return baseUrl + path;
         }
 
         if (path.equals("/api") || path.startsWith("/api/")) {
@@ -109,6 +127,7 @@ public class BoogorApiClient {
     }
 
     public String get(String endpoint) throws Exception {
+
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(buildUrl(endpoint)))
                 .timeout(Duration.ofSeconds(60))
@@ -119,7 +138,9 @@ public class BoogorApiClient {
         return sendRequest(request);
     }
 
-    public String post(String endpoint, Object data) throws Exception {
+    public String post(String endpoint, Object data)
+            throws Exception {
+
         String json = gson.toJson(data);
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -133,7 +154,9 @@ public class BoogorApiClient {
         return sendRequest(request);
     }
 
-    public String put(String endpoint, Object data) throws Exception {
+    public String put(String endpoint, Object data)
+            throws Exception {
+
         String json = gson.toJson(data);
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -148,6 +171,7 @@ public class BoogorApiClient {
     }
 
     public String delete(String endpoint) throws Exception {
+
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(buildUrl(endpoint)))
                 .timeout(Duration.ofSeconds(60))
@@ -158,11 +182,16 @@ public class BoogorApiClient {
         return sendRequest(request);
     }
 
-    private String sendRequest(HttpRequest request) throws IOException {
+    private String sendRequest(HttpRequest request)
+            throws IOException {
+
         long start = System.currentTimeMillis();
 
         try {
-            System.out.println("\n[API] Request: " + request.uri());
+
+            System.out.println(
+                    "\n[API] Request: " + request.uri()
+            );
 
             HttpResponse<String> response = client.send(
                     request,
@@ -170,66 +199,94 @@ public class BoogorApiClient {
             );
 
             long duration = System.currentTimeMillis() - start;
+
             int statusCode = response.statusCode();
             String body = response.body();
 
-            System.out.println("[API] Response: HTTP " + statusCode
-                    + " | " + duration + " ms | " + request.uri());
+            System.out.println(
+                    "[API] Response: HTTP " + statusCode
+                    + " | " + duration + " ms"
+                    + " | " + request.uri()
+            );
 
             if (statusCode < 200 || statusCode >= 300) {
-                throw new IOException("HTTP " + statusCode + ": "
-                        + extractErrorMessage(body));
-            }
-
-            try {
-                JsonParser.parseString(body);
-            } catch (RuntimeException e) {
                 throw new IOException(
-                        "Respons API bukan JSON yang valid: " + body, e
+                        "HTTP " + statusCode + ": "
+                        + extractErrorMessage(body)
                 );
             }
 
-            JsonElement parsed = JsonParser.parseString(body);
+            JsonElement parsed;
 
-            if (parsed.isJsonObject()) {
-                JsonObject json = parsed.getAsJsonObject();
+            try {
+                parsed = JsonParser.parseString(body);
+            } catch (RuntimeException e) {
+                throw new IOException(
+                        "Respons API bukan JSON yang valid: " + body,
+                        e
+                );
+            }
 
-                if (json.has("success")
-                        && !json.get("success").isJsonNull()
-                        && !json.get("success").getAsBoolean()) {
+            if (parsed == null || !parsed.isJsonObject()) {
+                throw new IOException(
+                        "Format respons API tidak sesuai"
+                );
+            }
 
-                    throw new IOException(
-                            json.has("message")
-                                    ? json.get("message").getAsString()
-                                    : "Request API gagal"
-                    );
-                }
+            JsonObject json = parsed.getAsJsonObject();
+
+            if (json.has("success")
+                    && !json.get("success").isJsonNull()
+                    && !json.get("success").getAsBoolean()) {
+
+                throw new IOException(
+                        json.has("message")
+                                ? json.get("message").getAsString()
+                                : "Request API gagal"
+                );
             }
 
             return body;
 
         } catch (InterruptedException e) {
+
             Thread.currentThread().interrupt();
-            throw new IOException("Request API terinterupsi", e);
+
+            throw new IOException(
+                    "Request API terinterupsi",
+                    e
+            );
 
         } catch (IOException e) {
+
             long duration = System.currentTimeMillis() - start;
 
-            System.err.println("\n[API ERROR] " + request.uri());
-            System.err.println("[API ERROR] Durasi: " + duration + " ms");
-            System.err.println("[API ERROR] Pesan: " + e.getMessage());
+            System.err.println(
+                    "\n[API ERROR] " + request.uri()
+            );
+
+            System.err.println(
+                    "[API ERROR] Durasi: " + duration + " ms"
+            );
+
+            System.err.println(
+                    "[API ERROR] Pesan: " + e.getMessage()
+            );
 
             throw e;
         }
     }
 
     private String extractErrorMessage(String body) {
+
         try {
+
             JsonObject json = JsonParser.parseString(body)
                     .getAsJsonObject();
 
             if (json.has("message")
                     && !json.get("message").isJsonNull()) {
+
                 return json.get("message").getAsString();
             }
 
@@ -240,10 +297,13 @@ public class BoogorApiClient {
         return body;
     }
 
-    public String getDashboardRaw(String tanggal, int limit)
-            throws IOException, InterruptedException {
+    public String getDashboardRaw(
+            String tanggal,
+            int limit
+    ) throws IOException, InterruptedException {
 
         Map<String, String> params = new LinkedHashMap<>();
+
         params.put("tanggal", tanggal);
 
         if (limit > 0) {
@@ -256,10 +316,13 @@ public class BoogorApiClient {
         );
     }
 
-    public String getLaporanRaw(String startDate, String endDate)
-            throws IOException, InterruptedException {
+    public String getLaporanRaw(
+            String startDate,
+            String endDate
+    ) throws IOException, InterruptedException {
 
         Map<String, String> params = new LinkedHashMap<>();
+
         params.put("start_date", startDate);
         params.put("end_date", endDate);
 
@@ -288,12 +351,21 @@ public class BoogorApiClient {
 
         String body = response.body();
 
-        ApiEnvelope envelope = null;
+        ApiEnvelope envelope;
 
         try {
-            envelope = gson.fromJson(body, ApiEnvelope.class);
-        } catch (RuntimeException ignored) {
-            // Gunakan pesan fallback.
+
+            envelope = gson.fromJson(
+                    body,
+                    ApiEnvelope.class
+            );
+
+        } catch (RuntimeException e) {
+
+            throw new IOException(
+                    "Respons API bukan JSON yang valid: " + body,
+                    e
+            );
         }
 
         if (response.statusCode() < 200
@@ -309,6 +381,7 @@ public class BoogorApiClient {
         }
 
         if (envelope == null || !envelope.success) {
+
             String message = envelope != null
                     && envelope.message != null
                     && !envelope.message.isBlank()
@@ -321,12 +394,18 @@ public class BoogorApiClient {
         return body;
     }
 
-    public Map<String, Object> parseJsonToMap(String rawJson) {
+    public Map<String, Object> parseJsonToMap(
+            String rawJson
+    ) {
+
         if (rawJson == null || rawJson.isBlank()) {
             return Map.of();
         }
 
-        Map<?, ?> rawMap = gson.fromJson(rawJson, Map.class);
+        Map<?, ?> rawMap = gson.fromJson(
+                rawJson,
+                Map.class
+        );
 
         if (rawMap == null) {
             return Map.of();
@@ -335,7 +414,9 @@ public class BoogorApiClient {
         Map<String, Object> result = new LinkedHashMap<>();
 
         for (Map.Entry<?, ?> entry : rawMap.entrySet()) {
+
             if (entry.getKey() != null) {
+
                 result.put(
                         entry.getKey().toString(),
                         entry.getValue()
@@ -346,8 +427,11 @@ public class BoogorApiClient {
         return result;
     }
 
-    public static Result parse(String body) throws IOException {
+    public static Result parse(String body)
+            throws IOException {
+
         try {
+
             JsonObject root = JsonParser.parseString(body)
                     .getAsJsonObject();
 
@@ -355,7 +439,9 @@ public class BoogorApiClient {
 
             boolean more = false;
 
-            if (root.has("meta") && root.get("meta").isJsonObject()) {
+            if (root.has("meta")
+                    && root.get("meta").isJsonObject()) {
+
                 JsonObject meta = root.getAsJsonObject("meta");
 
                 more = meta.has("has_more")
@@ -364,24 +450,36 @@ public class BoogorApiClient {
             }
 
             return new Result(
-                    data == null || data.isJsonNull() ? null : data,
+                    data == null || data.isJsonNull()
+                            ? null
+                            : data,
                     more
             );
 
         } catch (RuntimeException e) {
-            throw new IOException("Respons API tidak valid", e);
+
+            throw new IOException(
+                    "Respons API tidak valid",
+                    e
+            );
         }
     }
 
-    public Result getJson(String endpoint) throws Exception {
+    public Result getJson(String endpoint)
+            throws Exception {
+
         return parse(get(endpoint));
     }
 
-    public Result postJson(String endpoint, Object data) throws Exception {
+    public Result postJson(String endpoint, Object data)
+            throws Exception {
+
         return parse(post(endpoint, data));
     }
 
-    public Result putJson(String endpoint, Object data) throws Exception {
+    public Result putJson(String endpoint, Object data)
+            throws Exception {
+
         return parse(put(endpoint, data));
     }
 
@@ -411,6 +509,7 @@ public class BoogorApiClient {
     }
 
     public static String errorMessage(Throwable throwable) {
+
         Throwable cause = throwable instanceof ExecutionException
                 && throwable.getCause() != null
                 ? throwable.getCause()
@@ -422,14 +521,21 @@ public class BoogorApiClient {
             return "Terjadi kesalahan";
         }
 
-        return message.replaceFirst("^HTTP \\d{3}: ", "");
+        return message.replaceFirst(
+                "^HTTP \\d{3}: ",
+                ""
+        );
     }
 
     public static String text(Object value) {
-        return value == null ? "" : String.valueOf(value);
+
+        return value == null
+                ? ""
+                : String.valueOf(value);
     }
 
     public static int integer(Object value) {
+
         if (value instanceof Number number) {
             return number.intValue();
         }
@@ -439,15 +545,18 @@ public class BoogorApiClient {
         }
 
         try {
+
             return (int) Double.parseDouble(
                     String.valueOf(value).trim()
             );
+
         } catch (NumberFormatException e) {
             return 0;
         }
     }
 
     public static double decimal(Object value) {
+
         if (value instanceof Number number) {
             return number.doubleValue();
         }
@@ -457,25 +566,31 @@ public class BoogorApiClient {
         }
 
         try {
+
             return Double.parseDouble(
                     String.valueOf(value).trim()
             );
+
         } catch (NumberFormatException e) {
             return 0;
         }
     }
 
     public static boolean flag(Object value) {
+
         if (value instanceof Boolean bool) {
             return bool;
         }
 
         return value != null
                 && ("1".equals(String.valueOf(value))
-                || "true".equalsIgnoreCase(String.valueOf(value)));
+                || "true".equalsIgnoreCase(
+                        String.valueOf(value)
+                ));
     }
 
     public static String rupiah(double value) {
+
         return "Rp" + String.format(
                 Locale.GERMANY,
                 "%,.0f",
@@ -484,12 +599,16 @@ public class BoogorApiClient {
     }
 
     public static String jam(String time) {
+
         return time != null && time.length() >= 5
                 ? time.substring(0, 5)
                 : text(time);
     }
 
-    public static String query(Map<String, String> params) {
+    public static String query(
+            Map<String, String> params
+    ) {
+
         StringBuilder builder = new StringBuilder();
 
         if (params == null) {
@@ -497,32 +616,47 @@ public class BoogorApiClient {
         }
 
         for (Map.Entry<String, String> entry : params.entrySet()) {
+
             String value = entry.getValue();
 
             if (value == null || value.isBlank()) {
                 continue;
             }
 
-            builder.append(builder.length() == 0 ? '?' : '&')
-                    .append(URLEncoder.encode(
+            builder.append(
+                    builder.length() == 0 ? '?' : '&'
+            );
+
+            builder.append(
+                    URLEncoder.encode(
                             entry.getKey(),
                             StandardCharsets.UTF_8
-                    ))
-                    .append('=')
-                    .append(URLEncoder.encode(
+                    )
+            );
+
+            builder.append('=');
+
+            builder.append(
+                    URLEncoder.encode(
                             value.trim(),
                             StandardCharsets.UTF_8
-                    ));
+                    )
+            );
         }
 
         return builder.toString();
     }
 
     public static String query(String... keyValues) {
+
         Map<String, String> params = new LinkedHashMap<>();
 
         for (int i = 0; i + 1 < keyValues.length; i += 2) {
-            params.put(keyValues[i], keyValues[i + 1]);
+
+            params.put(
+                    keyValues[i],
+                    keyValues[i + 1]
+            );
         }
 
         return query(params);
