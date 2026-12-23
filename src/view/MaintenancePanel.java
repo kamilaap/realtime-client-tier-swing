@@ -12,7 +12,10 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.FlowLayout;
 import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -62,6 +65,15 @@ public class MaintenancePanel extends JPanel {
             new MaintenanceScheduleModel();
 
     private final JTable scheduleTable = new JTable(scheduleModel);
+    private JPanel contentPanel;
+    private JPanel titlePanel;
+    private JLabel dateLabel;
+    private JPanel summaryPanel;
+    private JPanel workAreaPanel;
+    private JPanel scheduleCard;
+    private JPanel scheduleHeading;
+    private JPanel scheduleActions;
+    private JScrollPane formScroll;
     private final JComboBox<Lapangan> courtField = new JComboBox<>();
 
     private final JComboBox<PriorityOption> priorityField =
@@ -165,6 +177,16 @@ public class MaintenancePanel extends JPanel {
 
         editButton.setEnabled(false);
         deleteButton.setEnabled(false);
+
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                updateResponsiveLayout();
+            }
+        });
+
+        updateResponsiveLayout();
+        initialize();
     }
     private JPanel createContent() {
 
@@ -172,6 +194,7 @@ public class MaintenancePanel extends JPanel {
                 new BorderLayout(0, 16)
         );
 
+        contentPanel = content;
         content.setBackground(PAGE_BACKGROUND);
 
         content.setBorder(
@@ -202,6 +225,7 @@ public class MaintenancePanel extends JPanel {
         section.setOpaque(false);
 
         JPanel title = new JPanel(new BorderLayout(0, 10));
+        titlePanel = title;
         title.setOpaque(false);
         title.add(makeLabel("Maintenance", 28, Color.WHITE, Font.BOLD),
                 BorderLayout.NORTH);
@@ -212,6 +236,7 @@ public class MaintenancePanel extends JPanel {
                 LocalDate.now().format(DateTimeFormatter.ofPattern(
                         "EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
                 12, MUTED_COLOR, Font.PLAIN);
+        dateLabel = date;
         date.setVerticalAlignment(JLabel.TOP);
         title.add(date, BorderLayout.EAST);
 
@@ -221,6 +246,7 @@ public class MaintenancePanel extends JPanel {
                 new GridBagLayout()
         );
 
+        summaryPanel = summary;
         summary.setOpaque(false);
         summary.setPreferredSize(new Dimension(0, 108));
 
@@ -333,9 +359,10 @@ public class MaintenancePanel extends JPanel {
                 new GridBagLayout()
         );
 
+        workAreaPanel = workArea;
         workArea.setOpaque(false);
 
-        JPanel scheduleCard = createScheduleCard();
+        scheduleCard = createScheduleCard();
 
         GridBagConstraints scheduleConstraints =
                 new GridBagConstraints();
@@ -354,7 +381,7 @@ public class MaintenancePanel extends JPanel {
 
         JPanel formCard = createFormCard();
 
-        JScrollPane formScroll = new JScrollPane(formCard);
+        formScroll = new JScrollPane(formCard);
         formScroll.setPreferredSize(new Dimension(360, 0));
         formScroll.setMinimumSize(new Dimension(340, 0));
 
@@ -390,7 +417,93 @@ public class MaintenancePanel extends JPanel {
                 formConstraints
         );
 
+        updateResponsiveLayout();
         return workArea;
+    }
+
+    private void updateResponsiveLayout() {
+        if (summaryPanel == null || workAreaPanel == null
+                || scheduleCard == null || formScroll == null) {
+            return;
+        }
+
+        boolean compact = getWidth() > 0 && getWidth() <= 576;
+
+        if (contentPanel != null) {
+            contentPanel.setBorder(compact
+                    ? BorderFactory.createEmptyBorder(12, 12, 12, 12)
+                    : BorderFactory.createEmptyBorder(24, 26, 20, 26));
+        }
+
+        if (scheduleHeading != null) {
+            scheduleHeading.remove(scheduleActions);
+            scheduleHeading.add(scheduleActions, compact
+                    ? BorderLayout.SOUTH
+                    : BorderLayout.EAST);
+            scheduleActions.setLayout(new FlowLayout(compact
+                    ? FlowLayout.LEFT
+                    : FlowLayout.RIGHT, 6, 0));
+        }
+
+        if (titlePanel != null) {
+            titlePanel.remove(dateLabel);
+            titlePanel.add(dateLabel, compact
+                    ? BorderLayout.SOUTH
+                    : BorderLayout.EAST);
+        }
+
+        summaryPanel.setLayout(compact
+                ? new GridLayout(3, 1, 0, 10)
+                : new GridLayout(1, 3, 14, 0));
+        summaryPanel.setPreferredSize(compact
+                ? new Dimension(0, 260)
+                : new Dimension(0, 108));
+
+        workAreaPanel.removeAll();
+
+        GridBagConstraints scheduleConstraints = new GridBagConstraints();
+        GridBagConstraints formConstraints = new GridBagConstraints();
+
+        if (compact) {
+            scheduleConstraints.gridx = 0;
+            scheduleConstraints.gridy = 0;
+            scheduleConstraints.weightx = 1;
+            scheduleConstraints.weighty = 1;
+            scheduleConstraints.fill = GridBagConstraints.BOTH;
+            scheduleConstraints.insets = new Insets(0, 0, 8, 0);
+
+            formConstraints.gridx = 0;
+            formConstraints.gridy = 1;
+            formConstraints.weightx = 1;
+            formConstraints.weighty = 0;
+            formConstraints.fill = GridBagConstraints.HORIZONTAL;
+            formConstraints.insets = new Insets(8, 0, 0, 0);
+
+            formScroll.setPreferredSize(new Dimension(0, 430));
+            formScroll.setMinimumSize(new Dimension(0, 360));
+        } else {
+            scheduleConstraints.gridx = 0;
+            scheduleConstraints.gridy = 0;
+            scheduleConstraints.weightx = 1;
+            scheduleConstraints.weighty = 1;
+            scheduleConstraints.fill = GridBagConstraints.BOTH;
+            scheduleConstraints.insets = new Insets(0, 0, 0, 7);
+
+            formConstraints.gridx = 1;
+            formConstraints.gridy = 0;
+            formConstraints.weightx = 0;
+            formConstraints.weighty = 1;
+            formConstraints.fill = GridBagConstraints.BOTH;
+            formConstraints.insets = new Insets(0, 7, 0, 0);
+
+            formScroll.setPreferredSize(new Dimension(360, 0));
+            formScroll.setMinimumSize(new Dimension(340, 0));
+        }
+
+        workAreaPanel.add(scheduleCard, scheduleConstraints);
+        workAreaPanel.add(formScroll, formConstraints);
+        revalidate();
+        repaint();
     }
 
     private JPanel createScheduleCard() {
@@ -411,6 +524,7 @@ public class MaintenancePanel extends JPanel {
         JPanel heading = new JPanel(
                 new BorderLayout(0, 5)
         );
+        scheduleHeading = heading;
 
         heading.setOpaque(false);
 
@@ -447,7 +561,8 @@ public class MaintenancePanel extends JPanel {
                 BorderLayout.CENTER
         );
 
-        JPanel actions = new JPanel();
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        scheduleActions = actions;
 
         actions.setOpaque(false);
 
@@ -621,10 +736,49 @@ public class MaintenancePanel extends JPanel {
     }
 
     private JPanel makePair(JPanel left, JPanel right) {
-        JPanel pair = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel pair = new JPanel(new GridBagLayout());
         pair.setOpaque(false);
-        pair.add(left);
-        pair.add(right);
+
+        Runnable applyPairLayout = () -> {
+            pair.removeAll();
+            GridBagConstraints constraints = new GridBagConstraints();
+            boolean vertical = pair.getWidth() > 0 && pair.getWidth() < 420;
+
+            if (vertical) {
+                constraints.gridx = 0;
+                constraints.gridy = 0;
+                constraints.weightx = 1;
+                constraints.fill = GridBagConstraints.HORIZONTAL;
+                constraints.insets = new Insets(0, 0, 8, 0);
+                pair.add(left, constraints);
+
+                constraints.gridy = 1;
+                constraints.insets = new Insets(0, 0, 0, 0);
+                pair.add(right, constraints);
+            } else {
+                constraints.gridx = 0;
+                constraints.gridy = 0;
+                constraints.weightx = 1;
+                constraints.fill = GridBagConstraints.HORIZONTAL;
+                constraints.insets = new Insets(0, 0, 0, 5);
+                pair.add(left, constraints);
+
+                constraints.gridx = 1;
+                constraints.insets = new Insets(0, 5, 0, 0);
+                pair.add(right, constraints);
+            }
+
+            pair.revalidate();
+            pair.repaint();
+        };
+
+        pair.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                applyPairLayout.run();
+            }
+        });
+        applyPairLayout.run();
         return pair;
     }
 
@@ -736,6 +890,7 @@ public class MaintenancePanel extends JPanel {
         scheduleTable.setShowGrid(false);
         scheduleTable.setIntercellSpacing(new Dimension(0, 0));
         scheduleTable.setFillsViewportHeight(true);
+        scheduleTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
         scheduleTable.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION
