@@ -46,7 +46,6 @@ public class LaporanPanel extends JPanel {
     public LaporanPanel(BoogorApiClient apiClient) {
         this.apiClient = apiClient;
         initComponents();
-        loadLaporan();
     }
 
     private void initComponents() {

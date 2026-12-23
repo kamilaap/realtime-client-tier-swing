@@ -65,6 +65,9 @@ public class BookingPanel extends JPanel {
         refreshTimer.setRepeats(false);
         buildUi();
         wire();
+    }
+
+    public void initialize() {
         controller.initialize();
     }
 

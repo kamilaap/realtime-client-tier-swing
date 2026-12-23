@@ -58,6 +58,7 @@ public class DashboardPanel extends JPanel {
 
     private JLabel lblOkupansiVal;
     private JLabel lblStatusInfo;
+        private JLabel lblAdminName;
 
     private DefaultTableModel tableModel;
     private JTable tblBooking;
@@ -69,7 +70,6 @@ public class DashboardPanel extends JPanel {
     public DashboardPanel(BoogorApiClient apiClient) {
         this.apiClient = apiClient;
         initComponents();
-        loadData();
     }
 
     private void initComponents() {
@@ -110,11 +110,16 @@ public class DashboardPanel extends JPanel {
         lblStatusInfo.setForeground(TEXT_SECONDARY);
         lblStatusInfo.setFont(FONT_SMALL);
 
+        lblAdminName = new JLabel();
+        lblAdminName.setForeground(TEXT_PRIMARY);
+        lblAdminName.setFont(FONT_SMALL);
+
         btnRefresh = new JButton("↻  Refresh");
         styleButton(btnRefresh);
         btnRefresh.addActionListener(e -> loadData());
 
         right.add(lblStatusInfo);
+        right.add(lblAdminName);
         right.add(btnRefresh);
 
         header.add(titleBox, BorderLayout.WEST);
@@ -452,6 +457,10 @@ public class DashboardPanel extends JPanel {
     }
 
     // LOAD DATA
+        public void setAdminName(String name) {
+                lblAdminName.setText(name == null || name.isBlank() ? "" : "Admin: " + name);
+        }
+
     public void loadData() {
 
         btnRefresh.setEnabled(false);

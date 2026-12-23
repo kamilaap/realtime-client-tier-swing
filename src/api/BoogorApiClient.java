@@ -90,6 +90,7 @@ public class BoogorApiClient {
         this.client = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(15))
+            .cookieHandler(AuthSession.cookieManager())
                 .build();
 
         this.gson = new Gson();

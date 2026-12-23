@@ -53,6 +53,9 @@ public class PelangganPanel extends JPanel {
         refreshTimer.setRepeats(false);
         buildUi();
         wire();
+    }
+
+    public void initialize() {
         controller.initialize();
     }
 

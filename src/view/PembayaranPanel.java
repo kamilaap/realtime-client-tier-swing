@@ -65,6 +65,9 @@ public class PembayaranPanel extends JPanel {
         refreshTimer.setRepeats(false);
         buildUi();
         wire();
+    }
+
+    public void initialize() {
         controller.initialize();
     }
 

@@ -54,6 +54,7 @@ public class LapanganApiClient implements LapanganController.Service {
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(15))
                 .version(HttpClient.Version.HTTP_1_1)
+                .cookieHandler(AuthSession.cookieManager())
                 .build();
     }
 

@@ -146,7 +146,9 @@ public class MasterDataPanel extends JPanel {
         this.api = api;
 
         initializeUI();
+    }
 
+    public void initialize() {
         if (controller != null) {
             refreshLapangan();
         }

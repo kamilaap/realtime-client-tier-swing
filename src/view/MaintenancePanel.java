@@ -150,7 +150,6 @@ public class MaintenancePanel extends JPanel {
                     event -> deleteSelectedMaintenance()
             );
 
-            refreshData();
         }
 
         editButton.setEnabled(false);
@@ -1009,6 +1008,10 @@ public class MaintenancePanel extends JPanel {
                 }
         );
     }
+
+        public void initialize() {
+                refreshData();
+        }
 
     private void saveMaintenance(Maintenance maintenance) {
 

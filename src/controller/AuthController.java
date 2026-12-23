@@ -23,7 +23,7 @@ public class AuthController {
         this(loginPanel, new AuthApiClient(), onLoginSuccess);
     }
 
-    AuthController(LoginPanel loginPanel, AuthApiClient authApiClient, Consumer<User> onLoginSuccess) {
+    public AuthController(LoginPanel loginPanel, AuthApiClient authApiClient, Consumer<User> onLoginSuccess) {
         this.loginPanel = loginPanel;
         this.authApiClient = authApiClient;
         this.onLoginSuccess = onLoginSuccess;

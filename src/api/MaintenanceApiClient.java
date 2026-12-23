@@ -42,6 +42,7 @@ public class MaintenanceApiClient implements MaintenanceController.Service {
 		this.baseUrl = baseUrl.replaceAll("/+$", "");
 		this.httpClient = HttpClient.newBuilder()
 				.connectTimeout(Duration.ofSeconds(5))
+				.cookieHandler(AuthSession.cookieManager())
 				.build();
 		this.lapanganApiClient = new LapanganApiClient(this.baseUrl);
 	}

@@ -14,15 +14,20 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.BasicButtonUI;
 
 import net.miginfocom.swing.MigLayout;
 
 public class LoginPanel extends JPanel {
-    private static final Color GREEN = new Color(12, 49, 43);
-    private static final Color TEAL = new Color(7, 133, 113);
-    private static final Color PAGE = new Color(244, 247, 246);
-    private static final Color INK = new Color(34, 54, 51);
-    private static final Color MUTED = new Color(111, 130, 126);
+    private static final Color BRAND = new Color(5, 15, 40);
+    private static final Color BLUE = new Color(37, 99, 235);
+    private static final Color PAGE = new Color(8, 22, 55);
+    private static final Color PANEL = new Color(12, 32, 70);
+    private static final Color FIELD = new Color(9, 27, 61);
+    private static final Color BORDER = new Color(65, 113, 180, 150);
+    private static final Color INK = new Color(235, 243, 255);
+    private static final Color MUTED = new Color(167, 190, 222);
+    private static final Color CYAN = new Color(35, 190, 205);
 
     private final JTextField emailField = new PlaceholderTextField("Masukkan email Anda");
     private final JPasswordField passwordField = new PlaceholderPasswordField("Masukkan kata sandi");
@@ -30,7 +35,7 @@ public class LoginPanel extends JPanel {
     private final JLabel statusLabel = new JLabel(" ");
 
     public LoginPanel() {
-        setLayout(new MigLayout("fill, insets 0", "[min 310:36%:440][grow]", "[grow]"));
+        setLayout(new MigLayout("fill, insets 0", "[310:36%:440][grow]", "[grow]"));
         setBackground(PAGE);
         add(createBrandPanel(), "grow");
         add(createFormPanel(), "grow");
@@ -38,14 +43,14 @@ public class LoginPanel extends JPanel {
 
     private JPanel createBrandPanel() {
         JPanel panel = new JPanel(new MigLayout("fill, insets 48", "[grow]", "[pref!][grow][pref!]"));
-        panel.setBackground(GREEN);
+        panel.setBackground(BRAND);
 
         JLabel brand = new JLabel("BOOGOR");
         brand.setForeground(Color.WHITE);
         brand.setFont(new Font("Segoe UI", Font.BOLD, 26));
 
         JLabel subtitle = new JLabel("MANAJEMEN GOR");
-        subtitle.setForeground(new Color(177, 201, 195));
+        subtitle.setForeground(MUTED);
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 10));
 
         JPanel brandMark = new JPanel(new MigLayout("insets 0, gap 0", "[grow]", "[]2[]"));
@@ -60,7 +65,7 @@ public class LoginPanel extends JPanel {
         headline.setForeground(Color.WHITE);
         headline.setFont(new Font("Segoe UI", Font.BOLD, 29));
         JLabel description = new JLabel("<html>Pantau booking, pembayaran, dan kondisi<br>lapangan dari satu dashboard.</html>");
-        description.setForeground(new Color(174, 197, 191));
+        description.setForeground(MUTED);
         description.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         message.add(headline, "wrap");
         message.add(description);
@@ -69,10 +74,10 @@ public class LoginPanel extends JPanel {
         JPanel footer = new JPanel(new MigLayout("insets 0, gap 0", "[grow]", "[]5[]"));
         footer.setOpaque(false);
         JLabel venue = new JLabel("GOR Arena Utama");
-        venue.setForeground(new Color(232, 241, 238));
+        venue.setForeground(INK);
         venue.setFont(new Font("Segoe UI", Font.BOLD, 12));
         JLabel location = new JLabel("Bandung · Admin desktop");
-        location.setForeground(new Color(164, 188, 182));
+        location.setForeground(MUTED);
         location.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         footer.add(venue, "wrap");
         footer.add(location);
@@ -82,13 +87,13 @@ public class LoginPanel extends JPanel {
     }
 
     private JPanel createFormPanel() {
-        JPanel page = new JPanel(new MigLayout("fill, insets 32", "[grow][min 320:370:420][grow]", "[grow][pref!][grow]"));
+        JPanel page = new JPanel(new MigLayout("fill, insets 32", "[grow][320:370:420][grow]", "[grow][pref!][grow]"));
         page.setBackground(PAGE);
 
         JPanel card = new JPanel(new MigLayout("fillx, insets 30", "[grow]", "[]8[]18[]6[]12[]6[]14[]8[]18[]"));
-        card.setBackground(Color.WHITE);
+        card.setBackground(PANEL);
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(222, 231, 228)),
+            BorderFactory.createLineBorder(BORDER),
                 new EmptyBorder(0, 0, 0, 0)));
 
         JLabel title = new JLabel("Masuk ke BOOGOR");
@@ -103,14 +108,17 @@ public class LoginPanel extends JPanel {
         styleField(emailField);
         styleField(passwordField);
 
-        loginButton.setBackground(TEAL);
+        loginButton.setUI(new BasicButtonUI());
+        loginButton.setBackground(BLUE);
         loginButton.setForeground(Color.WHITE);
         loginButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
         loginButton.setFocusPainted(false);
         loginButton.setBorder(BorderFactory.createEmptyBorder(11, 12, 11, 12));
         loginButton.setOpaque(true);
+        loginButton.setContentAreaFilled(true);
+        loginButton.setBorderPainted(false);
 
-        statusLabel.setForeground(new Color(171, 53, 53));
+        statusLabel.setForeground(new Color(255, 120, 120));
         statusLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
 
@@ -137,10 +145,11 @@ public class LoginPanel extends JPanel {
     private void styleField(JTextField field) {
         field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         field.setForeground(INK);
+        field.setCaretColor(INK);
         field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(207, 220, 216)),
+            BorderFactory.createLineBorder(BORDER),
                 new EmptyBorder(0, 11, 0, 11)));
-        field.setBackground(Color.WHITE);
+        field.setBackground(FIELD);
     }
 
     public String getEmail() {
@@ -163,8 +172,14 @@ public class LoginPanel extends JPanel {
     }
 
     public void showMessage(String message, boolean error) {
-        statusLabel.setForeground(error ? new Color(171, 53, 53) : TEAL);
+        statusLabel.setForeground(error ? new Color(255, 120, 120) : CYAN);
         statusLabel.setText(message == null || message.isBlank() ? " " : message);
+    }
+
+    public void clearCredentials() {
+        emailField.setText("");
+        passwordField.setText("");
+        showMessage(" ", false);
     }
 
     private static class PlaceholderTextField extends JTextField {
@@ -177,7 +192,7 @@ public class LoginPanel extends JPanel {
         @Override
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
-            if (getText().isEmpty() && !hasFocus()) {
+            if (getText().isEmpty()) {
                 paintPlaceholder(graphics, placeholder);
             }
         }
@@ -193,7 +208,7 @@ public class LoginPanel extends JPanel {
         @Override
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
-            if (getPassword().length == 0 && !hasFocus()) {
+            if (getPassword().length == 0) {
                 paintPlaceholder(graphics, placeholder);
             }
         }
