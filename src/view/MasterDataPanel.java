@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Locale;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JList;
+import javax.swing.SwingConstants;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
@@ -35,6 +38,14 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
+import javax.swing.border.AbstractBorder;
+import javax.swing.plaf.basic.BasicButtonUI;
+import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.BasicTabbedPaneUI;
+import javax.swing.plaf.basic.BasicScrollBarUI;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 
 import api.BoogorApiClient;
 import api.LapanganApiClient;
@@ -44,23 +55,36 @@ import view.dialog.LapanganDialog;
 
 public class MasterDataPanel extends JPanel {
 
+    // Tema BOOGOR: navy gelap dengan aksen biru.
     private static final Color PAGE_BACKGROUND =
-            new Color(244, 247, 246);
+            new Color(7, 18, 43);
+
+    private static final Color PANEL_COLOR =
+            new Color(13, 29, 59);
+
+    private static final Color TABLE_COLOR =
+            new Color(10, 25, 52);
+
+    private static final Color INPUT_COLOR =
+            new Color(9, 27, 61);
+
+    private static final Color BLUE_COLOR =
+            new Color(48, 119, 255);
 
     private static final Color TEXT_COLOR =
-            new Color(43, 62, 59);
+            new Color(235, 243, 255);
 
     private static final Color MUTED_COLOR =
-            new Color(128, 145, 141);
+            new Color(167, 190, 222);
 
     private static final Color TEAL_COLOR =
-            new Color(0, 133, 111);
+            new Color(75, 151, 255);
 
     private static final Color BORDER_COLOR =
-            new Color(224, 232, 229);
+            new Color(56, 88, 139, 100);
 
     private static final Color GREEN_TINT =
-            new Color(231, 245, 240);
+            new Color(16, 45, 85);
 
     private static final Locale INDONESIAN =
             Locale.forLanguageTag("id-ID");
@@ -184,7 +208,7 @@ public class MasterDataPanel extends JPanel {
         JPanel topBar =
                 new JPanel(new BorderLayout());
 
-        topBar.setBackground(Color.WHITE);
+        topBar.setBackground(PANEL_COLOR);
 
         topBar.setBorder(
             BorderFactory.createCompoundBorder(
@@ -326,38 +350,18 @@ public class MasterDataPanel extends JPanel {
     // ==========================================
 
     private JTabbedPane createModuleTabs() {
-
         moduleTabs = new JTabbedPane();
-
-        moduleTabs.setFont(
-            moduleTabs.getFont().deriveFont(
-                Font.PLAIN,
-                12f
-            )
-        );
-
-        moduleTabs.setBackground(Color.WHITE);
-
+        moduleTabs.setUI(new DarkTabbedPaneUI());
+        moduleTabs.setFont(moduleTabs.getFont().deriveFont(Font.BOLD, 12f));
+        moduleTabs.setBackground(PAGE_BACKGROUND);
         moduleTabs.setForeground(TEXT_COLOR);
+        moduleTabs.setOpaque(true);
+        moduleTabs.setBorder(BorderFactory.createEmptyBorder());
+        moduleTabs.putClientProperty("JTabbedPane.focus", new Color(0, 0, 0, 0));
 
-        // Tab Lapangan
-        moduleTabs.addTab(
-            "Lapangan",
-            createLapanganTab()
-        );
-
-        // Tab Pelanggan
-        moduleTabs.addTab(
-            "Pelanggan",
-            new PelangganPanel(api)
-        );
-
-        // Tab Pembayaran
-        moduleTabs.addTab(
-            "Pembayaran",
-            new PembayaranPanel(api)
-        );
-
+        moduleTabs.addTab("Lapangan", createLapanganTab());
+        moduleTabs.addTab("Pelanggan", new PelangganPanel(api));
+        moduleTabs.addTab("Pembayaran", new PembayaranPanel(api));
         return moduleTabs;
     }
 
@@ -481,15 +485,13 @@ public class MasterDataPanel extends JPanel {
         JPanel card =
                 new JPanel(new BorderLayout(0, 8));
 
-        card.setBackground(Color.WHITE);
+        card.setBackground(PANEL_COLOR);
 
         card.setBorder(
             BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    BORDER_COLOR
-                ),
+                new RoundedLineBorder(BORDER_COLOR, 16, 1),
                 BorderFactory.createEmptyBorder(
-                    13, 16, 11, 16
+                    14, 18, 13, 18
                 )
             )
         );
@@ -556,93 +558,50 @@ public class MasterDataPanel extends JPanel {
     // ==========================================
 
     private JPanel createLapanganCard() {
+        JPanel card = new JPanel(new BorderLayout(0, 16));
+        card.setBackground(PANEL_COLOR);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedLineBorder(BORDER_COLOR, 18, 1),
+                BorderFactory.createEmptyBorder(20, 22, 16, 22)));
 
-        JPanel card =
-                new JPanel(new BorderLayout(0, 10));
-
-        card.setBackground(Color.WHITE);
-
-        card.setBorder(
-            BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    BORDER_COLOR
-                ),
-                BorderFactory.createEmptyBorder(
-                    16, 17, 13, 17
-                )
-            )
-        );
-
-        JPanel title =
-                new JPanel(new BorderLayout(0, 4));
-
+        JPanel title = new JPanel(new BorderLayout(0, 5));
         title.setOpaque(false);
+        title.add(makeLabel("Data lapangan", 16, TEXT_COLOR, Font.BOLD), BorderLayout.NORTH);
+        title.add(makeLabel("Kelola informasi, tarif, dan status lapangan.",
+                12, MUTED_COLOR, Font.PLAIN), BorderLayout.CENTER);
+        card.add(title, BorderLayout.NORTH);
 
-        title.add(
-            makeLabel(
-                "Data lapangan",
-                15,
-                TEXT_COLOR,
-                Font.BOLD
-            ),
-            BorderLayout.NORTH
-        );
-
-        title.add(
-            makeLabel(
-                "Kelola informasi, tarif, dan status lapangan.",
-                11,
-                MUTED_COLOR,
-                Font.PLAIN
-            ),
-            BorderLayout.CENTER
-        );
-
-        card.add(
-            title,
-            BorderLayout.NORTH
-        );
-
-        JPanel center =
-                new JPanel(new BorderLayout(0, 10));
-
+        JPanel center = new JPanel(new BorderLayout(0, 12));
         center.setOpaque(false);
+        center.add(createToolbar(), BorderLayout.NORTH);
 
-        center.add(
-            createToolbar(),
-            BorderLayout.NORTH
-        );
+        JScrollPane tableScroll = new JScrollPane(lapanganTable);
+        tableScroll.setBorder(new RoundedLineBorder(BORDER_COLOR, 12, 1));
+        tableScroll.setBackground(TABLE_COLOR);
+        tableScroll.getViewport().setBackground(TABLE_COLOR);
+        tableScroll.getViewport().setOpaque(true);
+        tableScroll.setViewportBorder(null);
+        tableScroll.getVerticalScrollBar().setUI(new DarkScrollBarUI());
+        tableScroll.getVerticalScrollBar().setPreferredSize(new Dimension(9, 0));
+        tableScroll.getVerticalScrollBar().setBackground(TABLE_COLOR);
+        tableScroll.getVerticalScrollBar().setBorder(BorderFactory.createEmptyBorder());
+        tableScroll.getHorizontalScrollBar().setUI(new DarkScrollBarUI());
+        tableScroll.getHorizontalScrollBar().setPreferredSize(new Dimension(0, 9));
+        tableScroll.getHorizontalScrollBar().setBackground(TABLE_COLOR);
+        tableScroll.getHorizontalScrollBar().setBorder(BorderFactory.createEmptyBorder());
+        tableScroll.setCorner(JScrollPane.LOWER_RIGHT_CORNER, new JPanel() {{
+            setBackground(TABLE_COLOR);
+            setOpaque(true);
+        }});
+        center.add(tableScroll, BorderLayout.CENTER);
+        card.add(center, BorderLayout.CENTER);
 
-        center.add(
-            new JScrollPane(lapanganTable),
-            BorderLayout.CENTER
-        );
-
-        card.add(
-            center,
-            BorderLayout.CENTER
-        );
-
-        JPanel footer =
-                new JPanel(new BorderLayout(8, 0));
-
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
         footer.setOpaque(false);
-
-        footer.add(
-            tableCount,
-            BorderLayout.WEST
-        );
-
-        footer.add(
-            requestStatus,
-            BorderLayout.CENTER
-        );
-
-        card.add(
-            footer,
-            BorderLayout.SOUTH
-        );
-
+        footer.setBorder(BorderFactory.createEmptyBorder(5, 2, 0, 2));
+        footer.add(tableCount, BorderLayout.WEST);
+        footer.add(requestStatus, BorderLayout.EAST);
+        card.add(footer, BorderLayout.SOUTH);
         return card;
     }
 
@@ -651,80 +610,63 @@ public class MasterDataPanel extends JPanel {
     // ==========================================
 
     private JPanel createToolbar() {
-
-        JPanel toolbar =
-                new JPanel(new GridBagLayout());
-
+        JPanel toolbar = new JPanel(new GridBagLayout());
         toolbar.setOpaque(false);
+        toolbar.setBorder(BorderFactory.createEmptyBorder(4, 0, 8, 0));
 
-        searchField.setToolTipText(
-            "Cari berdasarkan kode atau nama lapangan"
-        );
+        searchField.setToolTipText("Cari kode atau nama lapangan");
+        searchField.setPreferredSize(new Dimension(260, 42));
+        searchField.setMinimumSize(new Dimension(150, 42));
+        searchField.setBackground(INPUT_COLOR);
+        searchField.setForeground(TEXT_COLOR);
+        searchField.setCaretColor(Color.WHITE);
+        searchField.setFont(searchField.getFont().deriveFont(13f));
+        searchField.setBorder(new RoundedLineBorder(BORDER_COLOR, 12, 1,
+                BorderFactory.createEmptyBorder(0, 14, 0, 14)));
 
-        searchField.setPreferredSize(
-            new Dimension(170, 34)
-        );
-
-        searchField.setBorder(
-            BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    BORDER_COLOR
-                ),
-                BorderFactory.createEmptyBorder(
-                    7, 10, 7, 10
-                )
-            )
-        );
-
-        typeFilter.setPreferredSize(
-            new Dimension(112, 34)
-        );
-
-        typeFilter.setBackground(Color.WHITE);
-
+        typeFilter.setUI(new DarkComboBoxUI());
+        typeFilter.setPreferredSize(new Dimension(150, 42));
+        typeFilter.setBackground(INPUT_COLOR);
         typeFilter.setForeground(TEXT_COLOR);
+        typeFilter.setFont(typeFilter.getFont().deriveFont(12f));
+        typeFilter.setOpaque(true);
+        typeFilter.setFocusable(false);
+        typeFilter.setBorder(new RoundedLineBorder(BORDER_COLOR, 10, 1,
+                BorderFactory.createEmptyBorder(0, 4, 0, 4)));
+        typeFilter.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean selected, boolean focus) {
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                setOpaque(true);
+                setBackground(selected ? BLUE_COLOR : INPUT_COLOR);
+                setForeground(TEXT_COLOR);
+                setFont(typeFilter.getFont());
+                setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+                return this;
+            }
+        });
 
         stylePrimaryButton(addButton);
-
         styleSecondaryButton(deleteButton);
+        addButton.setPreferredSize(new Dimension(164, 42));
+        deleteButton.setPreferredSize(new Dimension(100, 42));
 
-        GridBagConstraints constraints =
-                new GridBagConstraints();
-
-        constraints.gridy = 0;
-
-        constraints.fill =
-                GridBagConstraints.HORIZONTAL;
-
-        constraints.insets =
-                new Insets(0, 0, 0, 8);
-
-        constraints.gridx = 0;
-
-        constraints.weightx = 1;
-
-        toolbar.add(searchField, constraints);
-
-        constraints.gridx = 1;
-
-        constraints.weightx = 0;
-
-        toolbar.add(typeFilter, constraints);
-
-        constraints.gridx = 2;
-
-        constraints.insets =
-                new Insets(0, 0, 0, 0);
-
-        toolbar.add(addButton, constraints);
-
-        constraints.gridx = 3;
-
-        constraints.insets =
-                new Insets(0, 7, 0, 0);
-
-        toolbar.add(deleteButton, constraints);
-
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = 0;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(0, 0, 0, 10);
+        c.gridx = 0;
+        c.weightx = 1;
+        toolbar.add(searchField, c);
+        c.gridx = 1;
+        c.weightx = 0;
+        toolbar.add(typeFilter, c);
+        c.gridx = 2;
+        toolbar.add(addButton, c);
+        c.gridx = 3;
+        c.insets = new Insets(0, 0, 0, 0);
+        toolbar.add(deleteButton, c);
         return toolbar;
     }
 
@@ -733,111 +675,71 @@ public class MasterDataPanel extends JPanel {
     // ==========================================
 
     private void configureTable() {
-
-        lapanganTable.setRowHeight(42);
-
+        lapanganTable.setRowHeight(50);
+        lapanganTable.setBackground(TABLE_COLOR);
         lapanganTable.setShowGrid(false);
-
-        lapanganTable.setIntercellSpacing(
-            new Dimension(0, 1)
-        );
-
+        lapanganTable.setIntercellSpacing(new Dimension(0, 0));
         lapanganTable.setFillsViewportHeight(true);
-
-        lapanganTable.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
-        );
-
-        lapanganTable.setFont(
-            lapanganTable.getFont().deriveFont(11f)
-        );
-
+        lapanganTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        lapanganTable.setFont(lapanganTable.getFont().deriveFont(12f));
         lapanganTable.setForeground(TEXT_COLOR);
+        lapanganTable.setSelectionBackground(new Color(31, 70, 126));
+        lapanganTable.setSelectionForeground(Color.WHITE);
+        lapanganTable.setRowMargin(0);
+        lapanganTable.setOpaque(true);
 
-        lapanganTable.setSelectionBackground(
-            new Color(230, 243, 239)
-        );
-
-        lapanganTable.setSelectionForeground(
-            TEXT_COLOR
-        );
-
-        lapanganTable.setRowMargin(1);
-
-        JTableHeader header =
-                lapanganTable.getTableHeader();
-
+        JTableHeader header = lapanganTable.getTableHeader();
         header.setReorderingAllowed(false);
-
-        header.setPreferredSize(
-            new Dimension(0, 32)
-        );
-
-        header.setFont(
-            header.getFont().deriveFont(
-                Font.BOLD,
-                9f
-            )
-        );
-
+        header.setPreferredSize(new Dimension(0, 42));
+        header.setFont(header.getFont().deriveFont(Font.BOLD, 10f));
         header.setForeground(MUTED_COLOR);
+        header.setBackground(new Color(17, 42, 83));
+        header.setOpaque(true);
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
+        header.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focus, int row, int column) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(
+                        table, value, selected, focus, row, column);
+                label.setOpaque(true);
+                label.setBackground(new Color(17, 42, 83));
+                label.setForeground(MUTED_COLOR);
+                label.setFont(label.getFont().deriveFont(Font.BOLD, 10f));
+                // Pusatkan teks header saja; renderer isi tabel dan lebar kolom
+                // tetap seperti semula sehingga posisi data dan tombol Edit tidak bergeser.
+                label.setHorizontalAlignment(SwingConstants.CENTER);
+                label.setVerticalAlignment(SwingConstants.CENTER);
+                label.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+                return label;
+            }
+        });
 
-        header.setBackground(PAGE_BACKGROUND);
-
-        header.setBorder(
-            BorderFactory.createEmptyBorder()
-        );
-
-        DefaultTableCellRenderer renderer =
-                new DefaultTableCellRenderer();
-
-        renderer.setBorder(
-            BorderFactory.createEmptyBorder(
-                0, 9, 0, 9
-            )
-        );
-
-        for (
-            int column = 0;
-            column < lapanganTable.getColumnCount();
-            column++
-        ) {
-            lapanganTable.getColumnModel()
-                    .getColumn(column)
-                    .setCellRenderer(renderer);
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focus, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focus, row, column);
+                setOpaque(true);
+                setBackground(selected ? table.getSelectionBackground()
+                        : (row % 2 == 0 ? TABLE_COLOR : new Color(11, 30, 63)));
+                setForeground(TEXT_COLOR);
+                setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 10));
+                return this;
+            }
+        };
+        for (int column = 0; column < lapanganTable.getColumnCount(); column++) {
+            lapanganTable.getColumnModel().getColumn(column).setCellRenderer(renderer);
         }
-
-        lapanganTable.getColumnModel()
-                .getColumn(ACTION_COLUMN)
+        lapanganTable.getColumnModel().getColumn(ACTION_COLUMN)
                 .setCellRenderer(new ActionRenderer());
-
-        lapanganTable.getColumnModel()
-                .getColumn(0)
-                .setPreferredWidth(85);
-
-        lapanganTable.getColumnModel()
-                .getColumn(1)
-                .setPreferredWidth(170);
-
-        lapanganTable.getColumnModel()
-                .getColumn(2)
-                .setPreferredWidth(125);
-
-        lapanganTable.getColumnModel()
-                .getColumn(3)
-                .setPreferredWidth(130);
-
-        lapanganTable.getColumnModel()
-                .getColumn(4)
-                .setPreferredWidth(115);
-
-        lapanganTable.getColumnModel()
-                .getColumn(ACTION_COLUMN)
-                .setPreferredWidth(80);
-
-        lapanganTable.getColumnModel()
-                .getColumn(ACTION_COLUMN)
-                .setMaxWidth(90);
+        lapanganTable.getColumnModel().getColumn(0).setPreferredWidth(95);
+        lapanganTable.getColumnModel().getColumn(1).setPreferredWidth(210);
+        lapanganTable.getColumnModel().getColumn(2).setPreferredWidth(135);
+        lapanganTable.getColumnModel().getColumn(3).setPreferredWidth(150);
+        lapanganTable.getColumnModel().getColumn(4).setPreferredWidth(130);
+        lapanganTable.getColumnModel().getColumn(ACTION_COLUMN).setPreferredWidth(90);
+        lapanganTable.getColumnModel().getColumn(ACTION_COLUMN).setMaxWidth(100);
     }
 
     // ==========================================
@@ -1384,57 +1286,190 @@ public class MasterDataPanel extends JPanel {
     // BUTTON STYLE
     // ==========================================
 
-    private static void stylePrimaryButton(
-            JButton button
-    ) {
-
-        button.setBackground(TEAL_COLOR);
-
+    private static void stylePrimaryButton(JButton button) {
+        button.setUI(new BasicButtonUI());
+        button.setBackground(BLUE_COLOR);
         button.setForeground(Color.WHITE);
-
-        button.setFont(
-            button.getFont().deriveFont(
-                Font.BOLD,
-                11f
-            )
-        );
-
+        button.setFont(button.getFont().deriveFont(Font.BOLD, 12f));
         button.setFocusPainted(false);
-
-        button.setBorder(
-            BorderFactory.createEmptyBorder(
-                9, 12, 9, 12
-            )
-        );
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorder(new RoundedLineBorder(BLUE_COLOR, 12, 1,
+                BorderFactory.createEmptyBorder(0, 14, 0, 14)));
+        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
     }
 
-    private static void styleSecondaryButton(
-            JButton button
-    ) {
-
-        button.setBackground(Color.WHITE);
-
+    private static void styleSecondaryButton(JButton button) {
+        button.setUI(new BasicButtonUI());
+        button.setBackground(new Color(21, 45, 82));
         button.setForeground(TEXT_COLOR);
-
-        button.setFont(
-            button.getFont().deriveFont(
-                Font.PLAIN,
-                11f
-            )
-        );
-
+        button.setFont(button.getFont().deriveFont(Font.BOLD, 12f));
         button.setFocusPainted(false);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorder(new RoundedLineBorder(BORDER_COLOR, 12, 1,
+                BorderFactory.createEmptyBorder(0, 14, 0, 14)));
+        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+    }
 
-        button.setBorder(
-            BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    BORDER_COLOR
-                ),
-                BorderFactory.createEmptyBorder(
-                    8, 11, 8, 11
-                )
-            )
-        );
+    // UI tab khusus agar Swing Look & Feel tidak menggambar bidang putih.
+    private static final class DarkTabbedPaneUI extends BasicTabbedPaneUI {
+        @Override
+        protected void installDefaults() {
+            super.installDefaults();
+            tabAreaInsets = new Insets(0, 0, 0, 0);
+            contentBorderInsets = new Insets(0, 0, 0, 0);
+            tabInsets = new Insets(0, 18, 0, 18);
+            selectedTabPadInsets = new Insets(0, 0, 0, 0);
+        }
+
+        @Override
+        protected void paintTabBackground(Graphics g, int placement, int index,
+                int x, int y, int w, int h, boolean selected) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setColor(selected ? BLUE_COLOR : PAGE_BACKGROUND);
+            g2.fillRoundRect(x, y + 2, w, h - 2, 10, 10);
+            g2.dispose();
+        }
+
+        @Override
+        protected void paintTabBorder(Graphics g, int placement, int index,
+                int x, int y, int w, int h, boolean selected) {
+            // Sengaja tanpa border bawaan yang berwarna putih.
+        }
+
+        @Override
+        protected void paintContentBorder(Graphics g, int tabPlacement, int selectedIndex) {
+            // Hilangkan garis kotak putih di sekeliling area tab.
+        }
+    }
+
+    // Combo box gelap, termasuk tombol panah di sisi kanan.
+    private static final class DarkComboBoxUI extends BasicComboBoxUI {
+        @Override
+        protected JButton createArrowButton() {
+            JButton arrow = new JButton("▾");
+            arrow.setForeground(MUTED_COLOR);
+            arrow.setBackground(INPUT_COLOR);
+            arrow.setOpaque(true);
+            arrow.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 10));
+            arrow.setFocusPainted(false);
+            arrow.setContentAreaFilled(true);
+            arrow.setUI(new BasicButtonUI());
+            arrow.setBorder(BorderFactory.createEmptyBorder());
+            arrow.setFocusPainted(false);
+            arrow.setFocusable(false);
+            return arrow;
+        }
+
+        @Override
+        public void paintCurrentValueBackground(Graphics g, java.awt.Rectangle bounds,
+                boolean hasFocus) {
+            g.setColor(INPUT_COLOR);
+            g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        }
+
+        @Override
+        protected void installDefaults() {
+            super.installDefaults();
+            comboBox.setBackground(INPUT_COLOR);
+            comboBox.setForeground(TEXT_COLOR);
+        }
+    }
+
+    // Scrollbar custom agar track dan thumb tidak memakai warna putih bawaan LAF.
+    private static final class DarkScrollBarUI extends BasicScrollBarUI {
+        @Override
+        protected void configureScrollBarColors() {
+            thumbColor = new Color(55, 91, 145);
+            thumbDarkShadowColor = thumbColor;
+            thumbHighlightColor = thumbColor;
+            thumbLightShadowColor = thumbColor;
+            trackColor = TABLE_COLOR;
+            trackHighlightColor = TABLE_COLOR;
+        }
+
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return emptyButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return emptyButton();
+        }
+
+        private JButton emptyButton() {
+            JButton button = new JButton();
+            button.setPreferredSize(new Dimension(0, 0));
+            button.setMinimumSize(new Dimension(0, 0));
+            button.setMaximumSize(new Dimension(0, 0));
+            button.setBorder(BorderFactory.createEmptyBorder());
+            button.setFocusable(false);
+            button.setOpaque(false);
+            button.setContentAreaFilled(false);
+            return button;
+        }
+
+        @Override
+        protected void paintTrack(Graphics g, javax.swing.JComponent c,
+                java.awt.Rectangle trackBounds) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setColor(TABLE_COLOR);
+            g2.fillRect(trackBounds.x, trackBounds.y,
+                    trackBounds.width, trackBounds.height);
+            g2.dispose();
+        }
+
+        @Override
+        protected void paintThumb(Graphics g, javax.swing.JComponent c,
+                java.awt.Rectangle thumbBounds) {
+            if (thumbBounds.isEmpty() || !scrollbar.isEnabled()) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(55, 91, 145));
+            int arc = Math.min(8, Math.min(thumbBounds.width, thumbBounds.height));
+            g2.fillRoundRect(thumbBounds.x + 2, thumbBounds.y + 2,
+                    Math.max(1, thumbBounds.width - 4),
+                    Math.max(1, thumbBounds.height - 4), arc, arc);
+            g2.dispose();
+        }
+    }
+
+    private static final class RoundedLineBorder extends AbstractBorder {
+        private final Color color;
+        private final int radius;
+        private final int thickness;
+        private final javax.swing.border.Border inner;
+
+        RoundedLineBorder(Color color, int radius, int thickness,
+                javax.swing.border.Border inner) {
+            this.color = color;
+            this.radius = radius;
+            this.thickness = thickness;
+            this.inner = inner;
+        }
+
+        RoundedLineBorder(Color color, int radius, int thickness) {
+            this(color, radius, thickness, null);
+        }
+
+        @Override
+        public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(color);
+            g2.drawRoundRect(x, y, width - 1, height - 1, radius, radius);
+            g2.dispose();
+            if (inner != null) inner.paintBorder(c, g, x + 1, y + 1, width - 2, height - 2);
+        }
+
+        @Override
+        public Insets getBorderInsets(Component c) {
+            return inner == null ? new Insets(thickness, thickness, thickness, thickness)
+                    : inner.getBorderInsets(c);
+        }
     }
 
     // ==========================================
@@ -1478,12 +1513,12 @@ public class MasterDataPanel extends JPanel {
 
             setText("Edit");
 
-            setForeground(TEAL_COLOR);
+            setForeground(new Color(111, 168, 255));
 
             setBackground(
                 selected
                 ? table.getSelectionBackground()
-                : Color.WHITE
+                : TABLE_COLOR
             );
 
             return this;
