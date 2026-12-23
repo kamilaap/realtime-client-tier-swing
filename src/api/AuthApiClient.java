@@ -41,7 +41,7 @@ public class AuthApiClient {
 
         HttpRequest request = HttpRequest.newBuilder()
             .uri(loginUri)
-                .timeout(Duration.ofSeconds(15))
+                .timeout(Duration.ofSeconds(60))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(credentials)))

@@ -154,8 +154,9 @@ public class MaintenancePanel extends JPanel {
 
         editButton.setEnabled(false);
         deleteButton.setEnabled(false);
-    }
 
+        initialize();
+    }
     private JPanel createTopBar() {
 
         JPanel topBar = new JPanel(new BorderLayout());

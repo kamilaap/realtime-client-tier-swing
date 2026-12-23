@@ -10,19 +10,32 @@ import java.util.function.Consumer;
 public class WebSocketClientHandler extends WebSocketClient {
 
     private final Consumer<String> messageHandler;
+    private final Consumer<Boolean> statusHandler;
     private final AtomicBoolean reconnecting = new AtomicBoolean(false);
     private volatile boolean manualClose = false;
 
     public WebSocketClientHandler(
             URI serverUri,
             Consumer<String> messageHandler) {
+        this(serverUri, messageHandler, null);
+    }
+
+    public WebSocketClientHandler(
+            URI serverUri,
+            Consumer<String> messageHandler,
+            Consumer<Boolean> statusHandler) {
         super(serverUri);
         this.messageHandler = messageHandler;
+        this.statusHandler = statusHandler;
     }
 
     @Override
     public void onOpen(ServerHandshake handshake) {
         reconnecting.set(false);
+
+        if (statusHandler != null) {
+            statusHandler.accept(true);
+        }
 
         System.out.println(
                 "BOOGOR WebSocket connected!");
@@ -46,6 +59,10 @@ public class WebSocketClientHandler extends WebSocketClient {
         System.out.println(
                 "WebSocket disconnected: " + reason);
 
+        if (statusHandler != null) {
+            statusHandler.accept(false);
+        }
+
         if (!manualClose) {
             reconnectAfterDelay();
         }
@@ -53,6 +70,10 @@ public class WebSocketClientHandler extends WebSocketClient {
 
     @Override
     public void onError(Exception ex) {
+        if (statusHandler != null) {
+            statusHandler.accept(false);
+        }
+
         System.err.println(
                 "BOOGOR WebSocket error: " + ex.getMessage());
     }

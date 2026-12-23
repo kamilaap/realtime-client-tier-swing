@@ -6,6 +6,9 @@ import api.AuthApiClient;
 import api.AuthSession;
 import api.LapanganApiClient;
 import api.MaintenanceApiClient;
+import api.WebSocketClientHandler;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import controller.AuthController;
 import controller.LapanganController;
 import controller.MaintenanceController;
@@ -59,6 +62,8 @@ public class BoogorFrame extends JFrame {
     private final PembayaranPanel pembayaranPanel;
     private final MaintenancePanel maintenancePanel;
     private final LaporanPanel laporanPanel;
+
+    private WebSocketClientHandler realtimeHandler;
 
     private String currentCard = CARD_DASHBOARD;
         private User currentUser;
@@ -128,6 +133,7 @@ public class BoogorFrame extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                closeRealtime();
                 dashboardPanel.closeRealtime();
                 laporanPanel.closeRealtime();
             }
@@ -156,6 +162,46 @@ public class BoogorFrame extends JFrame {
                 rootCardLayout.show(rootPanel, CARD_LOGIN);
         }
 
+        private void initRealtime(URI serverUri) {
+                closeRealtime();
+
+                realtimeHandler = new WebSocketClientHandler(
+                        serverUri,
+                        message -> {
+                                try {
+                                        JsonObject root = JsonParser.parseString(message).getAsJsonObject();
+                                        String event = root.has("event")
+                                                ? root.get("event").getAsString()
+                                                : "";
+                                        Map<String, Object> data = root.has("data")
+                                                && root.get("data").isJsonObject()
+                                                ? apiClient.parseJsonToMap(root.get("data").toString())
+                                                : new LinkedHashMap<>();
+
+                                        SwingUtilities.invokeLater(() -> {
+                                                pelangganPanel.onRealtime(event, data);
+                                                bookingPanel.onRealtime(event, data);
+                                                pembayaranPanel.onRealtime(event, data);
+                                        });
+                                } catch (RuntimeException ignored) {
+                                }
+                        },
+                        connected -> SwingUtilities.invokeLater(() -> {
+                                pelangganPanel.setRealtimeStatus(connected);
+                                bookingPanel.setRealtimeStatus(connected);
+                                pembayaranPanel.setRealtimeStatus(connected);
+                        })
+                );
+                realtimeHandler.connect();
+        }
+
+        private void closeRealtime() {
+                if (realtimeHandler != null) {
+                        realtimeHandler.disconnectManually();
+                        realtimeHandler = null;
+                }
+        }
+
         private void onLoginSuccess(User user, URI wsUri) {
                 currentUser = user;
                 dashboardPanel.setAdminName(user.getNama());
@@ -168,6 +214,7 @@ public class BoogorFrame extends JFrame {
                 if (wsUri != null) {
                         dashboardPanel.initRealtime(wsUri);
                         laporanPanel.initRealtime(wsUri);
+                        initRealtime(wsUri);
                 }
                 setTitle("BOOGOR - Sports Venue Booking System - " + user.getNama());
                 rootPanel.revalidate();
@@ -190,6 +237,7 @@ public class BoogorFrame extends JFrame {
                 }
 
                 logoutButton.setEnabled(false);
+                closeRealtime();
                 dashboardPanel.closeRealtime();
                 laporanPanel.closeRealtime();
                 rootCardLayout.show(rootPanel, CARD_LOGIN);
