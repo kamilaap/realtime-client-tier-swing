@@ -24,7 +24,7 @@ import model.Maintenance;
 
 public class MaintenanceApiClient implements MaintenanceController.Service {
 	private static final String DEFAULT_BASE_URL = "http://127.0.0.1:8000/api";
-	private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
+	private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
 
 	private final String baseUrl;
 	private final HttpClient httpClient;
@@ -141,11 +141,22 @@ public class MaintenanceApiClient implements MaintenanceController.Service {
 		maintenance.setTanggalMaintenance(record.tanggalMaintenance);
 		maintenance.setDeskripsi(record.deskripsi);
 		maintenance.setBiaya(record.biaya);
-		maintenance.setStatus(record.status);
+		maintenance.setStatus(normalizeStatus(record.status));
 		maintenance.setNamaLapangan(record.namaLapangan);
 		maintenance.setNamaPrioritas(record.namaPrioritas);
 		maintenance.setNamaAdmin(record.namaAdmin);
 		return maintenance;
+	}
+
+	private String normalizeStatus(String status) {
+		if (status == null) {
+			return "Dijadwalkan";
+		}
+		return switch (status.trim()) {
+			case "Dalam Proses", "Proses" -> "Proses";
+			case "Selesai" -> "Selesai";
+			default -> "Dijadwalkan";
+		};
 	}
 
 	private static final class ApiMaintenance {
