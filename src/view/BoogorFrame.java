@@ -1,24 +1,26 @@
 package view;
 
-import api.BoogorApiClient;
 import api.AuthApiClient;
-import api.AuthSession;
+import api.BoogorApiClient;
 import api.LapanganApiClient;
 import api.MaintenanceApiClient;
 import api.WebSocketClientHandler;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import controller.AuthController;
 import controller.LapanganController;
 import controller.MaintenanceController;
 import model.User;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.reflect.TypeToken;
 
 import java.awt.*;
 import java.awt.event.*;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -26,8 +28,6 @@ import javax.swing.plaf.basic.BasicButtonUI;
 
 public class BoogorFrame extends JFrame {
 
-        private static final String CARD_LOGIN = "login";
-        private static final String CARD_APPLICATION = "application";
     public static final String CARD_DASHBOARD = "dashboard";
     public static final String CARD_MASTER_DATA = "master-data";
     public static final String CARD_PELANGGAN = "pelanggan";
@@ -41,13 +41,18 @@ public class BoogorFrame extends JFrame {
     private static final Color TEXT = new Color(229, 238, 252);
     private static final Color MUTED = new Color(139, 163, 197);
 
+    // Layout utama: LOGIN dan APLIKASI.
+    private final CardLayout rootCardLayout = new CardLayout();
+    private final JPanel rootPanel = new JPanel(rootCardLayout);
+
+    private final LoginPanel loginPanel = new LoginPanel();
+    private final AuthApiClient authApiClient = new AuthApiClient();
+
+
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
-        private final CardLayout rootCardLayout = new CardLayout();
-        private final JPanel rootPanel = new JPanel(rootCardLayout);
-        private final JPanel applicationPanel = new JPanel(new BorderLayout());
-        private final LoginPanel loginPanel = new LoginPanel();
-        private final JButton logoutButton = new JButton("Logout");
+
+    private final URI wsUri;
 
     private final Map<String, JButton> navButtons =
             new LinkedHashMap<>();
@@ -62,11 +67,14 @@ public class BoogorFrame extends JFrame {
     private final MaintenancePanel maintenancePanel;
     private final LaporanPanel laporanPanel;
 
-    private WebSocketClientHandler realtimeHandler;
+    private WebSocketClientHandler operationalWs;
+
+    private final Gson realtimeGson = new Gson();
+
+    private static final java.lang.reflect.Type REALTIME_MAP_TYPE =
+            new TypeToken<Map<String, Object>>() {}.getType();
 
     private String currentCard = CARD_DASHBOARD;
-        private User currentUser;
-        private final AuthApiClient authApiClient;
 
     public BoogorFrame(String apiBaseUrl, URI wsUri) {
 
@@ -74,6 +82,8 @@ public class BoogorFrame extends JFrame {
 
         String rootUrl = normalizeRootUrl(apiBaseUrl);
         String apiUrl = rootUrl + "/api";
+
+        this.wsUri = wsUri;
 
         apiClient = new BoogorApiClient(rootUrl);
 
@@ -96,12 +106,43 @@ public class BoogorFrame extends JFrame {
         );
 
         laporanPanel = new LaporanPanel(apiClient);
-        authApiClient = new AuthApiClient(URI.create(apiUrl + "/login"));
+
+        // Controller login akan menampilkan aplikasi setelah login berhasil.
+       new AuthController(
+        loginPanel,
+        authApiClient,
+        this::handleLoginSuccess
+);
 
         initFrame();
         initLayout();
-        new AuthController(loginPanel, authApiClient,
-                user -> onLoginSuccess(user, wsUri));
+    }
+
+    private void handleLoginSuccess(User user) {
+
+        if (user == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Data pengguna tidak ditemukan.",
+                    "Login gagal",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        // Simpan ID admin agar request API memakai akun yang sedang login.
+        BoogorApiClient.setAdminId(user.getId());
+
+        // Pindah dari halaman login ke dashboard aplikasi.
+        rootCardLayout.show(rootPanel, "APP");
+        setTitle("BOOGOR - " + user.getNama());
+
+        // WebSocket baru dijalankan setelah autentikasi berhasil.
+        if (wsUri != null) {
+            initRealtime(wsUri);
+        }
+
+        showPage(CARD_DASHBOARD);
     }
 
     private static String normalizeRootUrl(String value) {
@@ -121,35 +162,124 @@ public class BoogorFrame extends JFrame {
 
     private void initFrame() {
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
-        // Sesuaikan dengan area layar (tanpa taskbar) agar tombol Logout tidak terpotong.
-        Rectangle layar = GraphicsEnvironment
-                .getLocalGraphicsEnvironment()
-                .getMaximumWindowBounds();
-
-        setMinimumSize(new Dimension(
-                Math.min(1100, layar.width),
-                Math.min(640, layar.height)));
-        setSize(
-                Math.min(1440, layar.width),
-                Math.min(900, layar.height));
+        setSize(1440, 900);
+        setMinimumSize(new Dimension(1100, 700));
         setLocationRelativeTo(null);
-        setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         getContentPane().setBackground(NAVY);
 
         addWindowListener(new WindowAdapter() {
+
             @Override
             public void windowClosing(WindowEvent e) {
-                closeRealtime();
-                dashboardPanel.closeRealtime();
-                laporanPanel.closeRealtime();
+                closeAllRealtime();
+                dispose();
             }
         });
     }
 
+    private void initRealtime(URI wsUri) {
+
+        // Dashboard dan Laporan menggunakan koneksi masing-masing.
+        dashboardPanel.initRealtime(wsUri);
+        laporanPanel.initRealtime(wsUri);
+
+        // Satu koneksi untuk Pelanggan, Booking, dan Pembayaran.
+        operationalWs = new WebSocketClientHandler(
+                wsUri,
+                this::handleOperationalMessage
+        );
+
+        operationalWs.connect();
+    }
+
+    private void handleOperationalMessage(String message) {
+
+        try {
+            JsonObject root =
+                    JsonParser.parseString(message).getAsJsonObject();
+
+            if (!root.has("event") || root.get("event").isJsonNull()) {
+                return;
+            }
+
+            String event = root.get("event").getAsString();
+
+            if ("connection.success".equals(event)) {
+                updateOperationalConnection(true);
+                return;
+            }
+
+            Map<String, Object> data = new LinkedHashMap<>();
+
+            JsonElement dataElement = root.get("data");
+
+            if (dataElement != null && dataElement.isJsonObject()) {
+                data = realtimeGson.fromJson(
+                        dataElement,
+                        REALTIME_MAP_TYPE
+                );
+            }
+
+            Map<String, Object> eventData = data;
+
+            SwingUtilities.invokeLater(() -> {
+
+                if (event.startsWith("pelanggan.")) {
+                    pelangganPanel.onRealtime(event, eventData);
+                }
+
+                if (event.startsWith("booking.")) {
+                    bookingPanel.onRealtime(event, eventData);
+                }
+
+                if (event.startsWith("payment.")) {
+                    pembayaranPanel.onRealtime(event, eventData);
+                }
+
+                // Perubahan pembayaran juga memengaruhi data booking.
+                if (event.startsWith("payment.")) {
+                    bookingPanel.onRealtime(event, eventData);
+                }
+            });
+
+        } catch (Exception e) {
+
+            System.err.println(
+                    "Gagal memproses pesan WebSocket: "
+                    + e.getMessage()
+            );
+        }
+    }
+
+    private void updateOperationalConnection(boolean connected) {
+
+        SwingUtilities.invokeLater(() -> {
+            pelangganPanel.setRealtimeStatus(connected);
+            bookingPanel.setRealtimeStatus(connected);
+            pembayaranPanel.setRealtimeStatus(connected);
+        });
+    }
+
+    private void closeAllRealtime() {
+
+        dashboardPanel.closeRealtime();
+        laporanPanel.closeRealtime();
+
+        if (operationalWs != null) {
+            operationalWs.disconnectManually();
+            operationalWs = null;
+        }
+    }
+
     private void initLayout() {
+
+        JPanel appPanel = new JPanel(new BorderLayout());
+        appPanel.setBackground(NAVY);
+
+        appPanel.add(buildSidebar(), BorderLayout.WEST);
 
         contentPanel.setOpaque(false);
         contentPanel.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -162,136 +292,13 @@ public class BoogorFrame extends JFrame {
         contentPanel.add(maintenancePanel, CARD_MAINTENANCE);
         contentPanel.add(laporanPanel, CARD_LAPORAN);
 
-                applicationPanel.add(buildSidebar(), BorderLayout.WEST);
-                applicationPanel.add(contentPanel, BorderLayout.CENTER);
+        appPanel.add(contentPanel, BorderLayout.CENTER);
 
-                rootPanel.add(loginPanel, CARD_LOGIN);
-                rootPanel.add(applicationPanel, CARD_APPLICATION);
-                setContentPane(rootPanel);
-                rootCardLayout.show(rootPanel, CARD_LOGIN);
-        }
+        rootPanel.add(loginPanel, "LOGIN");
+        rootPanel.add(appPanel, "APP");
 
-        private void initRealtime(URI serverUri) {
-                closeRealtime();
-
-                realtimeHandler = new WebSocketClientHandler(
-                        serverUri,
-                        message -> {
-                                try {
-                                        JsonObject root = JsonParser.parseString(message).getAsJsonObject();
-                                        String event = root.has("event")
-                                                ? root.get("event").getAsString()
-                                                : "";
-                                        Map<String, Object> data = root.has("data")
-                                                && root.get("data").isJsonObject()
-                                                ? apiClient.parseJsonToMap(root.get("data").toString())
-                                                : new LinkedHashMap<>();
-
-                                        SwingUtilities.invokeLater(() -> {
-                                                pelangganPanel.onRealtime(event, data);
-                                                bookingPanel.onRealtime(event, data);
-                                                pembayaranPanel.onRealtime(event, data);
-                                        });
-                                } catch (RuntimeException ignored) {
-                                }
-                        },
-                        connected -> SwingUtilities.invokeLater(() -> {
-                                pelangganPanel.setRealtimeStatus(connected);
-                                bookingPanel.setRealtimeStatus(connected);
-                                pembayaranPanel.setRealtimeStatus(connected);
-                        })
-                );
-                realtimeHandler.connect();
-        }
-
-        private void closeRealtime() {
-                if (realtimeHandler != null) {
-                        realtimeHandler.disconnectManually();
-                        realtimeHandler = null;
-                }
-        }
-
-        private void onLoginSuccess(User user, URI wsUri) {
-                currentUser = user;
-                dashboardPanel.setAdminName(user.getNama());
-                rootCardLayout.show(rootPanel, CARD_APPLICATION);
-                pelangganPanel.initialize();
-                bookingPanel.initialize();
-                pembayaranPanel.initialize();
-                maintenancePanel.initialize();
-                showPage(CARD_DASHBOARD);
-                if (wsUri != null) {
-                        dashboardPanel.initRealtime(wsUri);
-                        laporanPanel.initRealtime(wsUri);
-                        initRealtime(wsUri);
-                }
-                setTitle("BOOGOR - Sports Venue Booking System - " + user.getNama());
-                rootPanel.revalidate();
-                rootPanel.repaint();
-        }
-
-        private void logout() {
-                if (currentUser == null) {
-                        return;
-                }
-
-                int choice = JOptionPane.showConfirmDialog(
-                                this,
-                                "Yakin ingin logout dari akun " + currentUser.getNama() + "?",
-                                "Konfirmasi Logout",
-                                JOptionPane.YES_NO_OPTION,
-                                JOptionPane.QUESTION_MESSAGE);
-                if (choice != JOptionPane.YES_OPTION) {
-                        return;
-                }
-
-                logoutButton.setEnabled(false);
-                closeRealtime();
-                dashboardPanel.closeRealtime();
-                laporanPanel.closeRealtime();
-                rootCardLayout.show(rootPanel, CARD_LOGIN);
-                loginPanel.setSubmitting(true);
-                loginPanel.showMessage("Mengakhiri sesi...", false);
-
-                new SwingWorker<Boolean, Void>() {
-                        @Override
-                        protected Boolean doInBackground() {
-                                try {
-                                        authApiClient.logout();
-                                        return true;
-                                } catch (Exception exception) {
-                                        return false;
-                                } finally {
-                                        AuthSession.clear();
-                                }
-                        }
-
-                        @Override
-                        protected void done() {
-                                currentUser = null;
-                                dashboardPanel.setAdminName(null);
-                                loginPanel.clearCredentials();
-                                loginPanel.setSubmitting(false);
-                                logoutButton.setEnabled(true);
-                                setTitle("BOOGOR - Sports Venue Booking System");
-
-                                boolean loggedOut = false;
-                                try {
-                                        loggedOut = get();
-                                } catch (InterruptedException exception) {
-                                        Thread.currentThread().interrupt();
-                                } catch (ExecutionException exception) {
-                                        loggedOut = false;
-                                }
-                                loginPanel.showMessage(
-                                                loggedOut
-                                                                ? "Anda berhasil logout."
-                                                                : "Sesi lokal dihapus, tetapi server tidak dapat dihubungi.",
-                                                !loggedOut);
-                                rootPanel.revalidate();
-                                rootPanel.repaint();
-                        }
-                }.execute();
+        setContentPane(rootPanel);
+        rootCardLayout.show(rootPanel, "LOGIN");
     }
 
     private JPanel buildSidebar() {
@@ -316,18 +323,14 @@ public class BoogorFrame extends JFrame {
         JLabel brand = new JLabel("BOOGOR");
 
         brand.setForeground(Color.WHITE);
-        brand.setFont(
-                new Font("SansSerif", Font.BOLD, 29)
-        );
+        brand.setFont(new Font("SansSerif", Font.BOLD, 29));
 
         JLabel subtitle = new JLabel(
                 "SPORTS VENUE MANAGEMENT"
         );
 
         subtitle.setForeground(MUTED);
-        subtitle.setFont(
-                new Font("SansSerif", Font.BOLD, 9)
-        );
+        subtitle.setFont(new Font("SansSerif", Font.BOLD, 9));
 
         subtitle.setBorder(
                 new EmptyBorder(7, 1, 0, 0)
@@ -335,17 +338,9 @@ public class BoogorFrame extends JFrame {
 
         JPanel accent = new JPanel();
 
-        accent.setBackground(
-                new Color(37, 145, 255)
-        );
-
-        accent.setPreferredSize(
-                new Dimension(38, 4)
-        );
-
-        accent.setMaximumSize(
-                new Dimension(38, 4)
-        );
+        accent.setBackground(new Color(37, 145, 255));
+        accent.setPreferredSize(new Dimension(38, 4));
+        accent.setMaximumSize(new Dimension(38, 4));
 
         brandPanel.add(brand);
         brandPanel.add(subtitle);
@@ -356,10 +351,7 @@ public class BoogorFrame extends JFrame {
                 new EmptyBorder(0, 4, 27, 0)
         );
 
-        sidebar.add(
-                brandPanel,
-                BorderLayout.NORTH
-        );
+        sidebar.add(brandPanel, BorderLayout.NORTH);
 
         JPanel menu = new JPanel();
 
@@ -373,65 +365,23 @@ public class BoogorFrame extends JFrame {
         );
 
         addSectionLabel(menu, "MENU UTAMA");
-
-        addNav(
-                menu,
-                CARD_DASHBOARD,
-                "01",
-                "Dashboard"
-        );
+        addNav(menu, CARD_DASHBOARD, "01", "Dashboard");
 
         addSectionLabel(menu, "OPERASIONAL");
 
-        addNav(
-                menu,
-                CARD_MASTER_DATA,
-                "02",
-                "Master Data Lapangan"
-        );
-
-        addNav(
-                menu,
-                CARD_PELANGGAN,
-                "03",
-                "Pelanggan"
-        );
-
-        addNav(
-                menu,
-                CARD_BOOKING,
-                "04",
-                "Booking Lapangan"
-        );
-
-        addNav(
-                menu,
-                CARD_PEMBAYARAN,
-                "05",
-                "Pembayaran"
-        );
-
-        addNav(
-                menu,
-                CARD_MAINTENANCE,
-                "06",
-                "Maintenance"
-        );
+        addNav(menu, CARD_MASTER_DATA, "02", "Master Data Lapangan");
+        addNav(menu, CARD_PELANGGAN, "03", "Pelanggan");
+        addNav(menu, CARD_BOOKING, "04", "Booking Lapangan");
+        addNav(menu, CARD_PEMBAYARAN, "05", "Pembayaran");
+        addNav(menu, CARD_MAINTENANCE, "06", "Maintenance");
 
         addSectionLabel(menu, "ANALISIS");
-
-        addNav(
-                menu,
-                CARD_LAPORAN,
-                "07",
-                "Laporan"
-        );
+        addNav(menu, CARD_LAPORAN, "07", "Laporan");
 
         JScrollPane scroll = new JScrollPane(menu);
 
         scroll.setBorder(null);
         scroll.setOpaque(false);
-
         scroll.getViewport().setOpaque(false);
 
         scroll.setHorizontalScrollBarPolicy(
@@ -444,56 +394,30 @@ public class BoogorFrame extends JFrame {
                 new Dimension(4, 0)
         );
 
-        sidebar.add(
-                scroll,
-                BorderLayout.CENTER
-        );
+        sidebar.add(scroll, BorderLayout.CENTER);
 
         JLabel footer = new JLabel(
                 "BOOGOR  •  ADMINISTRATOR"
         );
 
         footer.setForeground(MUTED);
-        footer.setFont(
-                new Font("SansSerif", Font.PLAIN, 9)
+        footer.setFont(new Font("SansSerif", Font.PLAIN, 9));
+
+        footer.setBorder(
+                new EmptyBorder(18, 4, 0, 0)
         );
 
-        logoutButton.setUI(new BasicButtonUI());
-        logoutButton.setBackground(new Color(18, 40, 76));
-        logoutButton.setForeground(TEXT);
-        logoutButton.setFont(new Font("SansSerif", Font.BOLD, 12));
-        logoutButton.setOpaque(true);
-        logoutButton.setContentAreaFilled(true);
-        logoutButton.setBorderPainted(false);
-        logoutButton.setFocusPainted(false);
-        logoutButton.setBorder(new EmptyBorder(10, 12, 10, 12));
-        logoutButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                logoutButton.setToolTipText("Keluar dari akun admin");
-                logoutButton.addActionListener(event -> logout());
-
-                footer.setBorder(new EmptyBorder(0, 4, 4, 0));
-        JPanel footerPanel = new JPanel(new BorderLayout(0, 8));
-        footerPanel.setOpaque(false);
-        footerPanel.add(footer, BorderLayout.NORTH);
-        footerPanel.add(logoutButton, BorderLayout.SOUTH);
-        sidebar.add(footerPanel, BorderLayout.SOUTH);
+        sidebar.add(footer, BorderLayout.SOUTH);
 
         return sidebar;
     }
 
-    private void addSectionLabel(
-            JPanel menu,
-            String text) {
+    private void addSectionLabel(JPanel menu, String text) {
 
         JLabel label = new JLabel(text);
 
-        label.setForeground(
-                new Color(113, 145, 190)
-        );
-
-        label.setFont(
-                new Font("SansSerif", Font.BOLD, 9)
-        );
+        label.setForeground(new Color(113, 145, 190));
+        label.setFont(new Font("SansSerif", Font.BOLD, 9));
 
         label.setBorder(
                 new EmptyBorder(19, 12, 10, 0)
@@ -512,13 +436,8 @@ public class BoogorFrame extends JFrame {
 
         JButton button = new JButton();
 
-        button.setLayout(
-                new BorderLayout(8, 0)
-        );
-
-        button.setHorizontalAlignment(
-                SwingConstants.LEFT
-        );
+        button.setLayout(new BorderLayout(8, 0));
+        button.setHorizontalAlignment(SwingConstants.LEFT);
 
         button.setBackground(NAVY);
         button.setForeground(TEXT);
@@ -531,82 +450,42 @@ public class BoogorFrame extends JFrame {
         button.setUI(new BasicButtonUI());
 
         button.setCursor(
-                Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR
-                )
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
 
         button.setBorder(
                 new EmptyBorder(0, 12, 0, 12)
         );
 
-        button.setPreferredSize(
-                new Dimension(218, 48)
-        );
+        button.setPreferredSize(new Dimension(218, 48));
+        button.setMinimumSize(new Dimension(218, 48));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
 
-        button.setMinimumSize(
-                new Dimension(218, 48)
-        );
-
-        button.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 48)
-        );
-
-        button.setAlignmentX(
-                Component.LEFT_ALIGNMENT
-        );
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel numberLabel = new JLabel(number);
 
-        numberLabel.setForeground(
-                new Color(135, 159, 194)
-        );
-
-        numberLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 10)
-        );
+        numberLabel.setForeground(new Color(135, 159, 194));
+        numberLabel.setFont(new Font("SansSerif", Font.BOLD, 10));
 
         JLabel titleLabel = new JLabel(title);
 
         titleLabel.setForeground(TEXT);
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
 
-        titleLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 12)
-        );
-
-        JPanel labels = new JPanel(
-                new BorderLayout(9, 0)
-        );
+        JPanel labels = new JPanel(new BorderLayout(9, 0));
 
         labels.setOpaque(false);
-
-        labels.add(
-                numberLabel,
-                BorderLayout.WEST
-        );
-
-        labels.add(
-                titleLabel,
-                BorderLayout.CENTER
-        );
+        labels.add(numberLabel, BorderLayout.WEST);
+        labels.add(titleLabel, BorderLayout.CENTER);
 
         JLabel arrow = new JLabel("›");
 
         arrow.setForeground(MUTED);
+        arrow.setFont(new Font("SansSerif", Font.BOLD, 20));
 
-        arrow.setFont(
-                new Font("SansSerif", Font.BOLD, 20)
-        );
-
-        button.add(
-                labels,
-                BorderLayout.CENTER
-        );
-
-        button.add(
-                arrow,
-                BorderLayout.EAST
-        );
+        button.add(labels, BorderLayout.CENTER);
+        button.add(arrow, BorderLayout.EAST);
 
         button.addMouseListener(new MouseAdapter() {
 
@@ -615,9 +494,7 @@ public class BoogorFrame extends JFrame {
 
                 if (!card.equals(currentCard)) {
                     button.setOpaque(true);
-                    button.setBackground(
-                            new Color(25, 48, 88)
-                    );
+                    button.setBackground(new Color(25, 48, 88));
                     button.repaint();
                 }
             }
@@ -625,31 +502,22 @@ public class BoogorFrame extends JFrame {
             @Override
             public void mouseExited(MouseEvent e) {
 
-                button.setOpaque(
-                        card.equals(currentCard)
-                );
+                button.setOpaque(card.equals(currentCard));
 
                 button.setBackground(
-                        card.equals(currentCard)
-                                ? BLUE
-                                : NAVY
+                        card.equals(currentCard) ? BLUE : NAVY
                 );
 
                 button.repaint();
             }
         });
 
-        button.addActionListener(
-                e -> showPage(card)
-        );
+        button.addActionListener(e -> showPage(card));
 
         navButtons.put(card, button);
 
         menu.add(button);
-
-        menu.add(
-                Box.createVerticalStrut(5)
-        );
+        menu.add(Box.createVerticalStrut(5));
     }
 
     private void updateNavSelection() {
@@ -676,10 +544,7 @@ public class BoogorFrame extends JFrame {
 
         currentCard = card;
 
-        cardLayout.show(
-                contentPanel,
-                card
-        );
+        cardLayout.show(contentPanel, card);
 
         updateNavSelection();
 
@@ -694,9 +559,19 @@ public class BoogorFrame extends JFrame {
                 break;
 
             case CARD_PELANGGAN:
-            case CARD_BOOKING:
+                pelangganPanel.initialize();
+                break;
+
             case CARD_PEMBAYARAN:
+                pembayaranPanel.initialize();
+                break;
+
+            case CARD_BOOKING:
+                bookingPanel.initialize();
+                break;
+
             case CARD_MAINTENANCE:
+                // Data operasional dimuat melalui controller/panel.
                 break;
 
             case CARD_LAPORAN:
@@ -718,8 +593,7 @@ public class BoogorFrame extends JFrame {
         @Override
         protected void paintComponent(Graphics graphics) {
 
-            Graphics2D g =
-                    (Graphics2D) graphics.create();
+            Graphics2D g = (Graphics2D) graphics.create();
 
             g.setRenderingHint(
                     RenderingHints.KEY_RENDERING,
@@ -736,11 +610,7 @@ public class BoogorFrame extends JFrame {
                     )
             );
 
-            g.fillRect(
-                    0, 0,
-                    getWidth(),
-                    getHeight()
-            );
+            g.fillRect(0, 0, getWidth(), getHeight());
 
             g.dispose();
 
@@ -758,16 +628,13 @@ public class BoogorFrame extends JFrame {
         SwingUtilities.invokeLater(() -> {
 
             try {
-
                 UIManager.setLookAndFeel(
                         UIManager.getSystemLookAndFeelClassName()
                 );
 
             } catch (Exception e) {
-
                 System.err.println(
-                        "Gagal mengatur tampilan: "
-                        + e.getMessage()
+                        "Gagal mengatur tampilan: " + e.getMessage()
                 );
             }
 
@@ -779,12 +646,11 @@ public class BoogorFrame extends JFrame {
             URI wsUri = URI.create(
                     System.getProperty(
                             "boogor.ws",
-                            "ws://localhost:3000"
+                            "ws://127.0.0.1:3000"
                     )
             );
 
-            BoogorFrame frame =
-                    new BoogorFrame(baseUrl, wsUri);
+            BoogorFrame frame = new BoogorFrame(baseUrl, wsUri);
 
             frame.setVisible(true);
         });
