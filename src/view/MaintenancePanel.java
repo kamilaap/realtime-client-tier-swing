@@ -1,13 +1,16 @@
-
 package view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.math.BigDecimal;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JButton;
@@ -32,6 +36,8 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicButtonUI;
+import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
@@ -79,7 +85,7 @@ public class MaintenancePanel extends JPanel {
     private final JLabel formMessage = new JLabel(" ");
     private final JLabel activeValue = new JLabel("0");
     private final JLabel completedValue = new JLabel("0");
-    private final JLabel operationalValue = new JLabel("3 / 4");
+    private final JLabel operationalValue = new JLabel("0 / 0");
     private final JLabel activeDetail =
             new JLabel("Tidak ada maintenance aktif");
     private final JLabel completedDetail =
@@ -93,8 +99,8 @@ public class MaintenancePanel extends JPanel {
     private final JButton editButton = new JButton("Edit");
     private final JButton deleteButton = new JButton("Hapus");
 
-    private int operationalCourts = 3;
-    private int totalCourts = 4;
+    private int operationalCourts = 0;
+    private int totalCourts = 0;
 
     private Consumer<Maintenance> saveHandler;
     private final MaintenanceController controller;
@@ -110,7 +116,6 @@ public class MaintenancePanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(PAGE_BACKGROUND);
 
-        add(createTopBar(), BorderLayout.NORTH);
         add(createContent(), BorderLayout.CENTER);
 
         updateSummary();
@@ -129,9 +134,12 @@ public class MaintenancePanel extends JPanel {
                         ? lapangan.getNamaLapangan()
                         : "Pilih lapangan";
 
-                return super.getListCellRendererComponent(
+                super.getListCellRendererComponent(
                         list, label, index, selected, focused
                 );
+                setBackground(selected ? new Color(35, 82, 145) : FIELD_BACKGROUND);
+                setForeground(TEXT_COLOR);
+                return this;
             }
         });
 
@@ -152,47 +160,12 @@ public class MaintenancePanel extends JPanel {
 
         }
 
+        priorityField.setRenderer(darkListRenderer());
+        statusField.setRenderer(darkListRenderer());
+
         editButton.setEnabled(false);
         deleteButton.setEnabled(false);
-
-        initialize();
     }
-    private JPanel createTopBar() {
-
-        JPanel topBar = new JPanel(new BorderLayout());
-
-        topBar.setBackground(new Color(10, 25, 54));
-
-        topBar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(
-                        0, 0, 1, 0, BORDER_COLOR
-                ),
-                BorderFactory.createEmptyBorder(
-                        16, 26, 16, 26
-                )
-        ));
-
-        JLabel breadcrumb = makeLabel(
-                "Operasional   /   Maintenance",
-                12, MUTED_COLOR, Font.PLAIN
-        );
-
-        JLabel date = makeLabel(
-                LocalDate.now().format(
-                        DateTimeFormatter.ofPattern(
-                                "EEEE, d MMMM yyyy",
-                                Locale.forLanguageTag("id-ID")
-                        )
-                ),
-                12, MUTED_COLOR, Font.PLAIN
-        );
-
-        topBar.add(breadcrumb, BorderLayout.WEST);
-        topBar.add(date, BorderLayout.EAST);
-
-        return topBar;
-    }
-
     private JPanel createContent() {
 
         JPanel content = new JPanel(
@@ -203,7 +176,7 @@ public class MaintenancePanel extends JPanel {
 
         content.setBorder(
                 BorderFactory.createEmptyBorder(
-                        24, 26, 24, 26
+                        24, 26, 20, 26
                 )
         );
 
@@ -228,31 +201,19 @@ public class MaintenancePanel extends JPanel {
 
         section.setOpaque(false);
 
-        JPanel title = new JPanel(
-                new BorderLayout(0, 4)
-        );
-
+        JPanel title = new JPanel(new BorderLayout(0, 10));
         title.setOpaque(false);
+        title.add(makeLabel("Maintenance", 28, Color.WHITE, Font.BOLD),
+                BorderLayout.NORTH);
+        title.add(makeLabel("Jaga kondisi lapangan agar selalu siap digunakan.",
+                14, MUTED_COLOR, Font.PLAIN), BorderLayout.CENTER);
 
-        title.add(
-                makeLabel(
-                        "Maintenance",
-                        24,
-                        TEXT_COLOR,
-                        Font.BOLD
-                ),
-                BorderLayout.NORTH
-        );
-
-        title.add(
-                makeLabel(
-                        "Jaga kondisi lapangan agar selalu siap digunakan.",
-                        13,
-                        MUTED_COLOR,
-                        Font.PLAIN
-                ),
-                BorderLayout.CENTER
-        );
+        JLabel date = makeLabel(
+                LocalDate.now().format(DateTimeFormatter.ofPattern(
+                        "EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
+                12, MUTED_COLOR, Font.PLAIN);
+        date.setVerticalAlignment(JLabel.TOP);
+        title.add(date, BorderLayout.EAST);
 
         section.add(title, BorderLayout.NORTH);
 
@@ -272,7 +233,7 @@ public class MaintenancePanel extends JPanel {
 
         addSummaryCard(
                 summary, 1,
-                "Selesai bulan ini",
+                "Sudah selesai",
                 completedValue,
                 completedDetail
         );
@@ -330,7 +291,7 @@ public class MaintenancePanel extends JPanel {
 
         value.setFont(
                 value.getFont().deriveFont(
-                        Font.BOLD, 21f
+                        Font.BOLD, 26f
                 )
         );
 
@@ -394,6 +355,8 @@ public class MaintenancePanel extends JPanel {
         JPanel formCard = createFormCard();
 
         JScrollPane formScroll = new JScrollPane(formCard);
+        formScroll.setPreferredSize(new Dimension(360, 0));
+        formScroll.setMinimumSize(new Dimension(340, 0));
 
         formScroll.setBorder(
                 BorderFactory.createEmptyBorder()
@@ -417,7 +380,7 @@ public class MaintenancePanel extends JPanel {
 
         formConstraints.gridx = 1;
         formConstraints.gridy = 0;
-        formConstraints.weightx = 0.42;
+        formConstraints.weightx = 0;
         formConstraints.weighty = 1;
         formConstraints.fill = GridBagConstraints.BOTH;
         formConstraints.insets = new Insets(0, 7, 0, 0);
@@ -571,7 +534,7 @@ public class MaintenancePanel extends JPanel {
         constraints.weightx = 1;
         constraints.fill = GridBagConstraints.HORIZONTAL;
         constraints.anchor = GridBagConstraints.NORTHWEST;
-        constraints.insets = new Insets(0, 0, 10, 0);
+        constraints.insets = new Insets(0, 0, 8, 0);
 
         int row = 0;
 
@@ -601,36 +564,20 @@ public class MaintenancePanel extends JPanel {
                 makeFieldGroup("Kegiatan", activityField)
         );
 
-        addFormComponent(
-                card, constraints, row++,
-                makeFieldGroup("Prioritas", priorityField)
-        );
+        addFormComponent(card, constraints, row++, makePair(
+                makeFieldGroup("Prioritas", priorityField),
+                makeFieldGroup("Status", statusField)));
 
-        addFormComponent(
-                card, constraints, row++,
-                makeFieldGroup("Tanggal maintenance", startDateField)
-        );
+        addFormComponent(card, constraints, row++, makePair(
+                makeFieldGroup("Tanggal (dd/MM/yyyy)", startDateField),
+                makeFieldGroup("Biaya (Rp)", costField)));
 
-        addFormComponent(
-                card, constraints, row++,
-                makeFieldGroup("ID Admin", adminIdField)
-        );
+        addFormComponent(card, constraints, row++, makePair(
+                makeFieldGroup("ID Admin", adminIdField),
+                makeFieldGroup("Catatan", notesField)));
 
-        addFormComponent(
-                card, constraints, row++,
-                makeFieldGroup("Biaya", costField)
-        );
-
-        addFormComponent(
-                card, constraints, row++,
-                makeFieldGroup("Status", statusField)
-        );
-
-        addFormComponent(
-                card, constraints, row++,
-                makeFieldGroup("Catatan", notesField)
-        );
-
+        saveButton.setUI(new BasicButtonUI());
+        saveButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         saveButton.setBackground(TEAL_COLOR);
         saveButton.setForeground(Color.WHITE);
 
@@ -671,6 +618,14 @@ public class MaintenancePanel extends JPanel {
         card.add(formMessage, constraints);
 
         return card;
+    }
+
+    private JPanel makePair(JPanel left, JPanel right) {
+        JPanel pair = new JPanel(new GridLayout(1, 2, 10, 0));
+        pair.setOpaque(false);
+        pair.add(left);
+        pair.add(right);
+        return pair;
     }
 
     private JPanel makeFieldGroup(
@@ -724,7 +679,15 @@ public class MaintenancePanel extends JPanel {
         );
 
         field.setForeground(TEXT_COLOR);
-        field.setPreferredSize(new Dimension(0, 36));
+        field.setPreferredSize(new Dimension(0, 34));
+
+        if (field instanceof JTextField input) {
+            input.setCaretColor(TEXT_COLOR);
+        }
+
+        if (field instanceof JComboBox<?> combo) {
+            combo.setUI(new DarkComboUI());
+        }
 
         if (field instanceof javax.swing.JComponent swingComponent) {
 
@@ -804,6 +767,14 @@ public class MaintenancePanel extends JPanel {
         header.setBackground(new Color(24, 53, 99));
         header.setBorder(BorderFactory.createEmptyBorder());
 
+        DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer();
+        headerRenderer.setOpaque(true);
+        headerRenderer.setBackground(new Color(24, 53, 99));
+        headerRenderer.setForeground(TEXT_COLOR);
+        headerRenderer.setFont(header.getFont());
+        headerRenderer.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        header.setDefaultRenderer(headerRenderer);
+
         DefaultTableCellRenderer renderer =
                 new DefaultTableCellRenderer() {
 
@@ -842,6 +813,19 @@ public class MaintenancePanel extends JPanel {
                         table.getFont().deriveFont(12f)
                 );
 
+                setToolTipText(value == null ? null : value.toString());
+
+                if (table.convertColumnIndexToModel(column) == 3) {
+                    setFont(getFont().deriveFont(Font.BOLD));
+                    if ("Selesai".equalsIgnoreCase(String.valueOf(value))) {
+                        setForeground(new Color(74, 222, 160));
+                    } else if ("Proses".equalsIgnoreCase(String.valueOf(value))) {
+                        setForeground(new Color(251, 191, 80));
+                    } else {
+                        setForeground(new Color(125, 180, 255));
+                    }
+                }
+
                 return component;
             }
         };
@@ -853,6 +837,12 @@ public class MaintenancePanel extends JPanel {
             scheduleTable.getColumnModel()
                     .getColumn(column)
                     .setCellRenderer(renderer);
+        }
+
+        int[] lebar = {130, 260, 95, 90};
+        for (int column = 0; column < lebar.length; column++) {
+            scheduleTable.getColumnModel().getColumn(column)
+                    .setPreferredWidth(lebar[column]);
         }
 
         scheduleTable.getSelectionModel()
@@ -1011,6 +1001,7 @@ public class MaintenancePanel extends JPanel {
     }
 
         public void initialize() {
+                formMessage.setText(" ");
                 refreshData();
         }
 
@@ -1157,12 +1148,35 @@ public class MaintenancePanel extends JPanel {
                 : null;
     }
 
+    private static DefaultListCellRenderer darkListRenderer() {
+        return new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index,
+                    boolean selected, boolean focused) {
+                super.getListCellRendererComponent(
+                        list, value, index, selected, focused);
+                setBackground(selected ? new Color(35, 82, 145) : FIELD_BACKGROUND);
+                setForeground(TEXT_COLOR);
+                return this;
+            }
+        };
+    }
+
     private static void styleActionButton(JButton button) {
 
         button.setFont(
                 button.getFont().deriveFont(11f)
         );
 
+        button.setUI(new BasicButtonUI() {
+            @Override
+            protected void paintText(Graphics g, AbstractButton b, Rectangle area, String text) {
+                g.setColor(b.isEnabled() ? TEXT_COLOR : new Color(100, 122, 155));
+                g.drawString(text, area.x, area.y + g.getFontMetrics().getAscent());
+            }
+        });
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.setFocusPainted(false);
         button.setBackground(new Color(24, 53, 99));
         button.setForeground(TEXT_COLOR);
@@ -1367,6 +1381,36 @@ public class MaintenancePanel extends JPanel {
 
     public JTextField getNotesField() {
         return notesField;
+    }
+
+    /** Dropdown gelap; tampilan bawaan Windows mengabaikan warna latar. */
+    private static final class DarkComboUI extends BasicComboBoxUI {
+
+        @Override
+        protected JButton createArrowButton() {
+            JButton arrow = new JButton("\u25BE");
+            arrow.setUI(new BasicButtonUI());
+            arrow.setBackground(FIELD_BACKGROUND);
+            arrow.setForeground(MUTED_COLOR);
+            arrow.setBorder(BorderFactory.createEmptyBorder());
+            arrow.setFocusable(false);
+            return arrow;
+        }
+
+        @Override
+        public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean focus) {
+            g.setColor(FIELD_BACKGROUND);
+            g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+        }
+
+        @Override
+        public void paintCurrentValue(Graphics g, Rectangle bounds, boolean focus) {
+            Component value = comboBox.getRenderer().getListCellRendererComponent(
+                    listBox, comboBox.getSelectedItem(), -1, false, false);
+            value.setFont(comboBox.getFont());
+            currentValuePane.paintComponent(g, value, comboBox,
+                    bounds.x, bounds.y, bounds.width, bounds.height, false);
+        }
     }
 
     private static final class PriorityOption {

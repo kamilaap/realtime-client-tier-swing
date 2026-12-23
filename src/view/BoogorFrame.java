@@ -1,4 +1,3 @@
-
 package view;
 
 import api.BoogorApiClient;
@@ -124,9 +123,19 @@ public class BoogorFrame extends JFrame {
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        setSize(1440, 900);
-        setMinimumSize(new Dimension(1100, 700));
+        // Sesuaikan dengan area layar (tanpa taskbar) agar tombol Logout tidak terpotong.
+        Rectangle layar = GraphicsEnvironment
+                .getLocalGraphicsEnvironment()
+                .getMaximumWindowBounds();
+
+        setMinimumSize(new Dimension(
+                Math.min(1100, layar.width),
+                Math.min(640, layar.height)));
+        setSize(
+                Math.min(1440, layar.width),
+                Math.min(900, layar.height));
         setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         getContentPane().setBackground(NAVY);
 
