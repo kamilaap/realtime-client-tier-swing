@@ -2,7 +2,7 @@ package view.dialog;
 
 import api.BoogorApiClient;
 import model.Pembayaran;
-
+import view.Theme;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -129,7 +129,7 @@ public class PembayaranDialog extends JDialog {
         });
 
         btnSave.addActionListener(e -> submit());
-
+        Theme.dialog(this);
         pack();
         setMinimumSize(new Dimension(480, getHeight()));
         setLocationRelativeTo(owner);

@@ -4,7 +4,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
-
+import view.Theme;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
@@ -73,7 +73,8 @@ public class MaintenanceDialog extends JDialog {
             statusField.setSelectedItem(maintenance.getStatus());
         }
 
-        pack();
+      Theme.dialog(this);
+      pack();
         setLocationRelativeTo(owner);
     }
 

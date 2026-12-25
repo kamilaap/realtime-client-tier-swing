@@ -1,22 +1,10 @@
 package view.dialog;
 
 import model.Pelanggan;
+import view.Theme;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.Window;
+import javax.swing.*;
+import java.awt.*;
 import java.util.function.Consumer;
 
 public class PelangganDialog extends JDialog {
@@ -30,19 +18,34 @@ public class PelangganDialog extends JDialog {
 
     public PelangganDialog(Window owner, Pelanggan existing) {
         super(owner, existing == null ? "Tambah pelanggan" : "Ubah pelanggan", ModalityType.APPLICATION_MODAL);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+
+        JLabel title = new JLabel(getTitle());
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+        title.setForeground(Color.WHITE);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(Theme.NAVY);
+        header.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        header.add(title);
 
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        form.setBackground(Theme.SURFACE);
+        form.setBorder(BorderFactory.createEmptyBorder(16, 20, 12, 20));
         addRow(form, 0, "Nama", namaField);
         addRow(form, 1, "No HP", hpField);
         addRow(form, 2, "Email (opsional)", emailField);
         addRow(form, 3, "Alamat (opsional)", alamatField);
 
         JButton btnCancel = new JButton("Batal");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
+        Theme.button(btnCancel, false);
+        Theme.button(btnSave, true);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
+        buttons.setBackground(Theme.SURFACE);
+        buttons.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
         buttons.add(btnCancel);
         buttons.add(btnSave);
 
+        add(header, BorderLayout.NORTH);
         add(form, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
 
@@ -62,9 +65,10 @@ public class PelangganDialog extends JDialog {
             p.setAlamat(alamatField.getText());
             onSubmit.accept(p);
         });
+        getRootPane().setDefaultButton(btnSave);
 
         pack();
-        setMinimumSize(new Dimension(400, getHeight()));
+        setMinimumSize(new Dimension(420, getHeight()));
         setLocationRelativeTo(owner);
     }
 
@@ -74,22 +78,25 @@ public class PelangganDialog extends JDialog {
 
     public void setSubmitting(boolean submitting) {
         btnSave.setEnabled(!submitting);
+        btnSave.setText(submitting ? "Menyimpan..." : "Simpan");
     }
 
-    private static void addRow(JPanel p, int row, String label, JComponent c) {
+    private static void addRow(JPanel p, int row, String label, JTextField field) {
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0;
         g.gridy = row * 2;
         g.anchor = GridBagConstraints.WEST;
-        g.insets = new Insets(row == 0 ? 0 : 10, 0, 3, 0);
+        g.insets = new Insets(row == 0 ? 0 : 12, 0, 5, 0);
         JLabel l = new JLabel(label);
-        l.setForeground(new Color(0x6B7C75));
+        l.setForeground(Theme.MUTED);
         p.add(l, g);
-        GridBagConstraints g2 = new GridBagConstraints();
-        g2.gridx = 0;
-        g2.gridy = row * 2 + 1;
-        g2.weightx = 1;
-        g2.fill = GridBagConstraints.HORIZONTAL;
-        p.add(c, g2);
+
+        Theme.field(field);
+        g = new GridBagConstraints();
+        g.gridx = 0;
+        g.gridy = row * 2 + 1;
+        g.weightx = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        p.add(field, g);
     }
 }

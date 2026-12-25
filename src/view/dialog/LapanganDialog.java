@@ -4,7 +4,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
-
+import view.Theme;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
@@ -68,7 +68,7 @@ public class LapanganDialog extends JDialog {
             deskripsiField.setText(lapangan.getDeskripsi());
             statusField.setSelectedItem(lapangan.getStatus());
         }
-
+        Theme.dialog(this);
         pack();
         setLocationRelativeTo(owner);
     }

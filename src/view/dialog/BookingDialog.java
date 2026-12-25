@@ -3,7 +3,7 @@ package view.dialog;
 import api.BoogorApiClient;
 import model.Booking;
 import model.Pelanggan;
-
+import view.Theme;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
@@ -206,7 +206,7 @@ public class BookingDialog extends JDialog {
         lapanganBox.addActionListener(e -> updateEstimate());
 
         durasiSpinner.addChangeListener(e -> updateEstimate());
-
+        Theme.dialog(this);
         pack();
 
         setMinimumSize(new Dimension(460, getHeight()));
