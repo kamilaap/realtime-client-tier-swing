@@ -13,6 +13,8 @@ import worker.booking.UpdateBookingDataWorker;
 import worker.booking.UpdateBookingWorker;
 import worker.pelanggan.LoadPelangganWorker;
 
+import javax.swing.SwingWorker;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -20,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.concurrent.ExecutionException;
 
 public class BookingController {
 
@@ -40,8 +43,92 @@ public class BookingController {
     }
 
     public void initialize() {
+        loadLapangan();
         searchPelanggan("");
         reload();
+    }
+
+    private void loadLapangan() {
+
+        begin();
+
+        new SwingWorker<List<Map<String, Object>>, Void>() {
+
+            @Override
+            protected List<Map<String, Object>> doInBackground()
+                    throws Exception {
+
+                BoogorApiClient.Result result =
+                        api.getJson("lapangan");
+
+                List<Map<String, Object>> items =
+                        new ArrayList<>();
+
+                if (result == null) {
+                    return items;
+                }
+
+                for (Map<String, Object> row : result.list()) {
+
+                    String status = BoogorApiClient.text(
+                            row.get("status")
+                    );
+
+                    if ("Tersedia".equalsIgnoreCase(status)) {
+                        items.add(row);
+                    }
+                }
+
+                return items;
+            }
+
+            @Override
+            protected void done() {
+
+                try {
+
+                    List<Map<String, Object>> items = get();
+
+                    view.showLapangan(items);
+
+                    System.out.println(
+                            "[BOOKING] Berhasil memuat "
+                            + items.size()
+                            + " lapangan tersedia."
+                    );
+
+                    if (items.isEmpty()) {
+                        view.showError(
+                                "Tidak ada lapangan tersedia. "
+                                + "Periksa data lapangan di database."
+                        );
+                    }
+
+                } catch (InterruptedException e) {
+
+                    Thread.currentThread().interrupt();
+
+                    view.showError(
+                            "Pengambilan data lapangan terinterupsi."
+                    );
+
+                } catch (ExecutionException e) {
+
+                    Throwable cause = e.getCause();
+
+                    view.showError(
+                            "Gagal mengambil data lapangan: "
+                            + (cause == null
+                                ? e.getMessage()
+                                : cause.getMessage())
+                    );
+
+                } finally {
+                    end();
+                }
+            }
+
+        }.execute();
     }
 
     public void reload() {
@@ -71,9 +158,10 @@ public class BookingController {
         if (tanggal != null && !tanggal.isBlank()) {
             try {
                 LocalDate.parse(tanggal.trim());
-
             } catch (DateTimeParseException e) {
-                view.showError("Format tanggal filter harus yyyy-MM-dd");
+                view.showError(
+                        "Format tanggal filter harus yyyy-MM-dd"
+                );
                 return;
             }
         }

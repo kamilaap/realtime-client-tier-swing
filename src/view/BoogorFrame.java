@@ -243,6 +243,10 @@ public class BoogorFrame extends JFrame {
                 if (event.startsWith("payment.")) {
                     bookingPanel.onRealtime(event, eventData);
                 }
+
+                if (event.startsWith("maintenance.")) {
+                    maintenancePanel.initialize();
+                }
             });
 
         } catch (Exception e) {
@@ -548,41 +552,43 @@ public class BoogorFrame extends JFrame {
 
         updateNavSelection();
 
-        switch (card) {
+        
+switch (card) {
 
-            case CARD_DASHBOARD:
-                dashboardPanel.loadData();
-                break;
+    case CARD_DASHBOARD:
+        dashboardPanel.loadData();
+        break;
 
-            case CARD_MASTER_DATA:
-                masterDataPanel.refreshLapangan();
-                break;
+    case CARD_MASTER_DATA:
+        masterDataPanel.refreshLapangan();
+        break;
 
-            case CARD_PELANGGAN:
-                pelangganPanel.initialize();
-                break;
+    case CARD_PELANGGAN:
+        pelangganPanel.initialize();
+        break;
 
-            case CARD_PEMBAYARAN:
-                pembayaranPanel.initialize();
-                break;
+    case CARD_BOOKING:
+        bookingPanel.initialize();
+        break;
 
-            case CARD_BOOKING:
-                bookingPanel.initialize();
-                break;
+    case CARD_PEMBAYARAN:
+        pembayaranPanel.initialize();
+        break;
 
-            case CARD_MAINTENANCE:
-                // Data operasional dimuat melalui controller/panel.
-                break;
+    case CARD_MAINTENANCE:
+        maintenancePanel.initialize();
+        break;
 
-            case CARD_LAPORAN:
-                laporanPanel.loadLaporan();
-                break;
+    case CARD_LAPORAN:
+        laporanPanel.loadLaporan();
+        break;
 
-            default:
-                throw new IllegalArgumentException(
-                        "Halaman tidak dikenal: " + card
-                );
-        }
+    default:
+        throw new IllegalArgumentException(
+                "Halaman tidak dikenal: " + card
+        );
+}
+
 
         contentPanel.revalidate();
         contentPanel.repaint();
